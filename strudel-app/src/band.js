@@ -24,7 +24,7 @@ const words = (x) => (isPattern(x) ? x.firstCycle(true).map((h) => [h.value].fla
 // ---- sounds: band_piano, band_kick, ...
 const PIECES = ['kick', 'snare', 'rim', 'hatClosed', 'hatFoot', 'hatOpen', 'ride', 'ride2', 'rideBell', 'crash', 'tomHi', 'tomMid', 'tomLo', 'tom3', 'clap', 'tamb', 'cowbell', 'stacker', 'sticks', 'brushTap', 'brushSwish', 'brushSweep'];
 const HANDS = ['congaOpen', 'congaSlap', 'congaMute', 'congaHeel', 'congaToe', 'congaBass', 'tumbaOpen', 'tumbaMute', 'tumbaBass'];
-export const hasBand = () => !!(globalThis.BandPlayer && globalThis.BandCatalog); // engines/band is not in the public source or the online copy
+export const hasBand = () => !!(globalThis.BandPlayer && globalThis.BandCatalog); // false only when engines/band is missing
 let loading = null; export const loadBand = () => !hasBand() ? Promise.resolve() : (loading ??= bank().load([...SOUNDS.bass, ...SOUNDS.chords, 'kit', 'congas']).catch((e) => { loading = null; throw e; }));
 export function registerBand() {
   if (!hasBand()) return;

@@ -1,0 +1,101 @@
+// reference-page.mjs: writes strudel-app/public/reference.html, the reference for what this app adds to Strudel, from the app's own lists.
+//   node scripts/publish.mjs && node scripts/reference-page.mjs && node scripts/publish.mjs
+// Run it after a change to the pedals, the band, the ambient presets or the help texts (the app test's part `reference` says when it is out of date).
+// It opens the online copy, so that the page lists the band that everyone has. Every example on the page has been run without a mistake, or this stops.
+import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url'; import { serve, online } from '../serve.mjs'; import { launch } from '../tests/chrome.mjs';
+const here = path.dirname(fileURLToPath(import.meta.url)), server = await serve(0, online), A = 'http://localhost:' + server.address().port, b = await launch(), S = 'window.StrudelMusic';
+await b.goto(A + '/'); if (!await b.until(`document.getElementById("msg").textContent === "Ready"`, A, 60000)) throw new Error('the app did not load');
+await b.until(`${S}.reference().ambient.presets.length > 5`, A); await b.eval(`${S}.band.loadBand()`, A); const R = await b.eval(`${S}.reference()`, A);
+
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const pack = (s) => Buffer.from(s, 'utf8').toString('base64url'), examples = [];
+const ex = (code, what = '') => { examples.push(code); return `<div class="ex">${what ? `<p>${what}</p>` : ''}<pre><code>${esc(code)}</code></pre><a class="open" href="/#code=${pack(code)}" target="_blank" rel="noopener">Open in the editor</a></div>`; };
+const table = (heads, rows) => `<div class="wide"><table><thead><tr>${heads.map((h) => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr${r.id ? ` id="${r.id}"` : ''} data-find>${r.map((c, i) => `<td>${i ? esc(c) : `<code>${esc(c)}</code>`}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+const F = (k) => `<p><code>${esc(R.functions[k].form)}</code><br>${esc(R.functions[k].text)}</p>`, count = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
+const CHORDS = "band('Am7 | D7 | G^7 | C^7', ", tryBand = (o) => `setcpm(120/4)\n${CHORDS}${o})`;
+
+// ---- pedals
+const groups = new Map(); for (const p of R.pedals) groups.set(p.group || 'Other', [...(groups.get(p.group || 'Other') || []), p]);
+const GUITAR = 'setcpm(90/4)\nnote("<[c3,g3,e4] [a2,e3,c4] [f2,c3,a3] [g2,d3,b3]>").s("crunch")\n  ';
+const pedalHtml = (p) => { const [k] = p.presets; return `<details class="item" id="pedal-${p.id}" data-find><summary><strong>${esc(p.name)}</strong> <code>${esc(p.id)}</code> <span>${esc(p.text)}</span></summary>
+${ex(`${GUITAR}.pedal("${p.id}"${k ? `, ${JSON.stringify(k).replace(/^"|"$/g, "'")}` : ''})`)}
+${table(['Knob', 'What it is', 'From, to', 'Unless you say'], p.knobs.map((x) => [x.id, x.name, x.range, x.now]))}
+${p.presets.length ? `<p>Presets: ${p.presets.map((x) => `<code>'${esc(x)}'</code>`).join(' ')}</p>` : ''}${p.buttons.length ? `<p>Buttons for <code>press</code>: ${p.buttons.map((x) => `<code>${esc(x)}</code>`).join(' ')}</p>` : ''}</details>`; };
+const pedals = `<section id="pedals"><h2>Pedals</h2>${F('pedal')}
+${ex(GUITAR + '.pedal("drive", { model: "klon" })\n  .pedal("tworooms", \'Slow zoom\')', 'Two pedals, one after another. The second starts from a preset.')}
+${ex(GUITAR + '.pedal("worntape", { failure: .4, wow: "<.1 .8>" })', 'A knob as a pattern: it changes every bar.')}
+${ex(GUITAR + ".pedal(\"tworooms\", { preset: 'Slow zoom', mix: .4 })", 'A preset with one knob changed.')}
+${ex(GUITAR + '.pedal("looper", { press: "<tap tap ~ stop>" })', 'Pressing the buttons. A colon and <code>hold</code> keeps one down, as in <code>"freeze:hold"</code>, and <code>"freeze:up"</code> lets it go.')}
+<p>A knob that is a menu takes a number, counted from 0, or part of a name. The pedals follow the tempo of the code.</p>
+${[...groups].map(([g, l]) => `<h3>${esc(g[0].toUpperCase() + g.slice(1))}</h3>${l.map(pedalHtml).join('\n')}`).join('\n')}</section>`;
+
+// ---- the band
+const L = R.band.lists, TITLES = { bass: ['Bass lines', 'bass'], rhythm: ['Rhythms for the chords', 'rhythm'], drums: ['Drum grooves', 'drums'], congas: ['Conga patterns', 'congas'] };
+const bandList = ([k, [title]]) => `<details class="item" id="band-${k}" data-find><summary><strong>${title}</strong> <code>${k}</code> <span>${L[k].length} of them</span></summary>${table(['Name', 'What it is', 'How it goes'], L[k].map((e) => [e.id, e.name, e.text]))}</details>`;
+const band = `<section id="band"><h2>Band</h2>${F('band')}
+${ex(tryBand("{ style: 'bossa' }"))}
+${ex("setcpm(120/4)\nconst b = band('Dm7 | G7 | C^7 | A7', { style: 'swing' })\nstack(b.part('drums'), b.part('bass').lpf(600), b.part('chords').pedal(\"tremolo\"))", 'Each player by itself, so that one can have effects of its own. The players: ' + R.band.players.map((x) => `<code>${x}</code>`).join(' ') + '.')}
+${ex("const tune = abc`M:4/4\nL:1/4\nK:G\n\"G\"G A B d | \"C\"e d c A | \"D7\"F A d c | \"G\"B G G2 |`\nsetcpm(110/4)\nstack(tune.s(\"piano\"), band(tune, { style: 'folk' }))", 'The band plays the chord symbols of a tune.')}
+${ex(tryBand("{ style: 'swing', bass: 'two', drums: 'brushswing', on: 'rhodes' }"), 'A style with some parts changed. Every part can be used in every style.')}
+<p>A bar is what stands between two <code>|</code>. Chords in one bar share it equally, <code>.</code> holds a chord, and <code>%</code> repeats the bar before. Without <code>choruses</code> the band goes on, a little different each time through.</p>
+<h3 id="band-options">Options</h3>${table(['Option', 'What it does'], R.band.options)}
+<p>Sounds for <code>on</code> and <code>second</code>: ${R.band.sounds.map(([id, l]) => `<code>${esc(id)}</code> ${esc(l)}`).join(', ')}.</p>
+<p>Voicings on the piano: ${(R.band.voicings.piano || []).map((x) => `<code>${esc(x)}</code>`).join(' ')}. On the guitar: ${(R.band.voicings.guitar || []).map((x) => `<code>${esc(x)}</code>`).join(' ')}.</p>
+<h3 id="band-styles">Styles</h3>${table(['Style', 'Name', 'Group', 'What it is'], L.style.map((e) => Object.assign([e.id, e.name, R.band.groups[e.id] || '', e.text], { id: 'style-' + e.id })))}
+<h3>Parts</h3>${Object.entries(TITLES).map(bandList).join('\n')}</section>`;
+
+// ---- tunes, practice, ambient
+const abc = `<section id="abc"><h2>Tunes in ABC</h2>${F('abc')}
+${ex("const tune = abc`K:Am\nA2 c2 e2 c2 | d2 B2 c4 | A2 c2 e2 a2 | g2 e2 a4 |`\nsetcpm(100/4)\ntune.s(\"piano\")", 'The first lines may be headers, such as <code>M:3/4</code> for the meter, <code>L:1/8</code> for the note length and <code>K:G</code> for the key. Without them it is 4/4, eighth notes and C.')}
+${ex("const tune = abc`K:G\n\"G\"G2 BG d2 BG | \"D7\"A2 FA D4 | \"G\"G2 BG d2 BG | \"D7\"A2 F2 \"G\"G4 |`\nsetcpm(100/4)\nstack(\n  tune.s(\"piano\"),\n  tune.chords().voicing().s(\"piano\").gain(.5),\n  tune.chords().rootNotes(2).s(\"sawtooth\").lpf(300)\n)", 'The chord symbols as chords, and their roots as a bass.')}
+<p><code>tune.voice(2)</code> is one voice of a piece with several. <code>setcpm(tune.cpm)</code> takes the tempo from the tune's <code>Q:</code> line. For the notation itself, see the <a href="https://abcnotation.com/wiki/abc:standard:v2.1">ABC standard</a>.</p></section>`;
+const practice = `<section id="practice"><h2>Practice sessions</h2>${F('practice')}
+${ex("const tune = abc`K:C\nC2 E2 G2 E2 | F2 D2 C4 |`\npractice((p) => {\n  for (let bpm = 60; bpm <= 100; bpm += 20) {\n    p.countIn(1)\n    p.play(tune.s(\"piano\"), { bpm, times: 2 })\n    p.rest(2, { click: true })\n  }\n  p.break('0:30')\n  p.play(tune.s(\"piano\"), { bpm: [60, 120], times: 4 })\n})", 'Three tempos with two bars to answer in, a break, and then a speed-up.')}
+${['play', 'rest', 'countIn', 'break'].map((k) => F('practice.' + k)).join('')}
+<h3>Options of <code>p.play</code></h3>${table(['Option', 'What it does'], R.practice)}</section>`;
+const ambient = `<section id="ambient"><h2>Ambient Generator</h2>${F('ambient')}
+${ex("ambient('Night', { over: 4 })")}
+${ex("ambient((a) => {\n  a.go('Airport', { hold: '1:00' })\n  for (let v = .2; v <= .8; v += .2) a.change({ verb: v, over: 20, hold: 10 })\n  a.go('Night', { over: '1:00', hold: '3:00' })\n}, { fade: '0:30' })", 'A program. It ends by itself. With <code>{ loop: true }</code> it goes round.')}
+${['go', 'change', 'wait'].map((k) => F('ambient.' + k)).join('')}
+<p>Presets: ${R.ambient.presets.map((x) => `<code data-find>${esc(x)}</code>`).join(' ')}</p>
+<h3>Times and notes</h3>${table(['Setting', 'What it does'], [...R.ambient.times, ...R.ambient.more])}
+<details class="item" id="ambient-settings" data-find><summary><strong>All settings</strong> <span>${count(R.ambient.settings.length, 'setting')}</span></summary>${table(['Setting', 'What it is', 'From, to'], R.ambient.settings.map((k) => [k.id, k.name, k.range]))}</details></section>`;
+const keys = `<section id="keys"><h2>Keys</h2>${table(['Key', 'What it does'], [['Ctrl+Enter', 'Play'], ['Ctrl+.', 'Stop'], ['Ctrl+Space', 'Opens the suggestions'], ['Ctrl+n, Ctrl+p', 'Move in the suggestions'], ['Enter, Tab', 'Take one'], ['Esc', 'Closes the suggestions']])}
+<h3>With Vim keys on</h3>${table(['Key', 'What it does'], [['Space Space', 'Plays, or updates what is playing'], ['Space p', 'Plays'], ['Space s', 'Stops'], ['Space u', 'Updates what is playing. When nothing plays, it only checks the code'], ['jk', 'Leaves insert mode or a selection'], ['vv', 'Selects the line'], ['gcc', 'Switches the line off or on'], [':w, :q', 'Play and stop']])}</section>`;
+
+const SECTIONS = [['pedals', 'Pedals'], ['band', 'Band'], ['abc', 'Tunes in ABC'], ['practice', 'Practice sessions'], ['ambient', 'Ambient Generator'], ['keys', 'Keys']];
+const html = `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Reference: Strudel with pedals</title><link rel="icon" href="data:,">
+<!-- written by scripts/reference-page.mjs: do not edit by hand -->
+<style>
+:root{color-scheme:dark}html{scroll-padding-top:4.5rem}body{margin:0 auto;max-width:60rem;padding:0 1rem 4rem;background:#1c1f24;color:#e8eaed;font:16px/1.6 system-ui,sans-serif}a{color:#7fd6ca}h1{margin:1.5rem 0 .3rem;font-size:1.8rem}h2{margin:2.5rem 0 .5rem;font-size:1.45rem}h3{margin:1.6rem 0 .5rem;font-size:1.1rem}p{max-width:44rem}
+code{color:#c3e88d;font-size:.88em;overflow-wrap:anywhere}#bar{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;gap:.3rem 1rem;align-items:center;padding:.6rem 0;background:#1c1f24;border-bottom:1px solid #3a4048}#bar input{font:inherit;flex:1 1 12rem;min-width:0;padding:.3rem .7rem;border:1px solid #4a505a;border-radius:8px;background:#2b3038;color:inherit}#bar nav{display:flex;flex-wrap:wrap;gap:0 .9rem;font-size:14px}
+.ex{margin:.8rem 0;padding:.6rem .8rem;background:#23272e;border-radius:8px}.ex p{margin:0 0 .3rem}.ex pre{margin:0 0 .3rem;white-space:pre-wrap}.open{font-size:14px}.item{margin:.35rem 0;border:1px solid #3a4048;border-radius:8px;padding:.35rem .8rem}.item>summary{cursor:pointer}.item>summary span{color:#c4c9d0;font-size:14.5px}.item[open]>summary{margin-bottom:.5rem}
+.wide{overflow-x:auto}table{border-collapse:collapse;font-size:14.5px;width:100%}th,td{text-align:left;vertical-align:top;padding:.3rem .9rem .3rem 0;border-bottom:1px solid #30353d}th{color:#aab0b8;font-weight:600}td:first-child{white-space:nowrap}tr:target td{background:#1d5f57}#none{color:#e2b866}[hidden]{display:none!important}:focus-visible{outline:2px solid #7fd6ca;outline-offset:2px}
+@media print{:root{color-scheme:light}body,.ex,#bar{background:#fff;color:#000}code{color:#000}#bar,.open{display:none}}
+</style></head><body>
+<h1>Reference</h1>
+<p>What this app adds to Strudel. The pages of Strudel itself explain the rest: the <a href="https://strudel.cc/workshop/getting-started/">lessons</a>, the <a href="https://strudel.cc/learn/mini-notation/">signs in the quotation marks</a> and the <a href="https://strudel.cc/learn/effects/">effects</a>. In the editor, the help window shows these entries for the word at the cursor.</p>
+<p><a href="/">Back to the editor</a></p>
+<div id="bar"><input id="find" type="search" placeholder="Find a pedal, a knob, a style..." aria-label="Find on this page"><nav aria-label="Sections">${SECTIONS.map(([id, t]) => `<a href="#${id}">${t}</a>`).join('')}</nav></div>
+<p id="none" role="status" hidden>Nothing here has all of these words.</p>
+<main>${[pedals, band, abc, practice, ambient, keys].join('\n')}</main>
+<script>
+const find = document.getElementById('find'), none = document.getElementById('none'), all = [...document.querySelectorAll('[data-find]')], texts = new Map(all.map((e) => [e, e.textContent.toLowerCase()])), rest = [...document.querySelectorAll('.ex, section > p, section > h3, main .wide')].filter((e) => !e.closest('details')), was = new Map();
+function filter() {
+  const words = find.value.toLowerCase().split(/\\s+/).filter(Boolean), fits = (e) => words.every((w) => texts.get(e).includes(w));
+  if (words.length && !was.size) document.querySelectorAll('details').forEach((d) => was.set(d, d.open));
+  for (const e of all) { if (e.tagName === 'TR' && e.closest('details')) { const d = e.closest('details'), name = d.querySelector('summary').textContent.toLowerCase(); e.hidden = words.length > 0 && !fits(e) && !words.every((w) => name.includes(w)) && [...d.querySelectorAll('tr[data-find]')].some(fits); } else e.hidden = words.length > 0 && !fits(e); }
+  for (const e of rest) e.hidden = words.length > 0 && !(e.matches('.wide, p') && e.querySelector('[data-find]:not([hidden])'));
+  for (const s of document.querySelectorAll('section')) s.hidden = words.length > 0 && ![...s.querySelectorAll('[data-find]')].some((e) => !e.hidden && (e.tagName === 'DETAILS' || !e.closest('details')));
+  const open = all.filter((e) => e.tagName === 'DETAILS' && !e.hidden); if (words.length) document.querySelectorAll('details').forEach((d) => { d.open = open.length <= 3 && open.includes(d); }); else { was.forEach((o, d) => { d.open = o; }); was.clear(); }
+  none.hidden = !words.length || [...document.querySelectorAll('section')].some((s) => !s.hidden);
+}
+find.addEventListener('input', filter);
+function go() { let e = null; try { e = document.getElementById(decodeURIComponent(location.hash.slice(1))); } catch { return; } if (!e) return; if (find.value) { find.value = ''; filter(); } const d = e.closest('details'); if (d) d.open = true; e.scrollIntoView(); }
+addEventListener('hashchange', go); go();
+</script></body></html>
+`;
+for (const code of examples) { const r = await b.eval(`(async () => { await ${S}.mirror.repl.evaluate(${JSON.stringify(code)}, false); const st = ${S}.mirror.repl.state; if (st.evalError) return String(st.evalError.message || st.evalError); const v = [...new Set(st.pattern.queryArc(0, 2).map((h) => h.value?.s).filter(Boolean))], m = ${S}.webaudio.soundMap.get(); return v.filter((s) => !m[String(s).toLowerCase()]).join(); })()`, A); if (r) throw new Error(`an example does not work: ${r}\n${code}`); }
+await b.close(); server.close(); const to = path.join(here, '../strudel-app/public/reference.html'); fs.mkdirSync(path.dirname(to), { recursive: true }); fs.writeFileSync(to, html);
+console.log(`reference.html: ${R.pedals.length} pedals, ${L.style.length} styles, ${R.ambient.settings.length} ambient settings, ${examples.length} examples run, ${Math.round(html.length / 1000)} kB`); process.exit(0);

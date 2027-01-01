@@ -13,7 +13,8 @@ export function serve(port, find, change) {   // change(text) -> text: the tests
 }
 const sounds = (p) => p.startsWith('/sounds/') && [path.join(ROOT, 'sounds'), p.slice(8)];
 export const online = (p) => [path.join(ROOT, 'out'), p];   // what scripts/publish.mjs made
-export const app = (p) => sounds(p) || (p.startsWith('/engines/') ? [path.join(ROOT, 'engines'), p.slice(9)] : [path.join(ROOT, 'strudel-app/dist'), p]);
+const full = (p) => p.startsWith('/engines/band/') && fs.existsSync(path.join(ROOT, 'engines/band-full')) && [path.join(ROOT, 'engines/band-full'), p.slice(14)]; // the whole band, where there is one
+export const app = (p) => sounds(p) || full(p) || (p.startsWith('/engines/') ? [path.join(ROOT, 'engines'), p.slice(9)] : [path.join(ROOT, 'strudel-app/dist'), p]);
 export const site = (p) => sounds(p) || [path.join(ROOT, 'third-party/strudel/website/dist'), path.extname(p) ? p : p + '/index.html'];   // Strudel's own site
 export const host = (p) => [path.join(ROOT, 'host-demo'), p];
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

@@ -3,6 +3,6 @@ dist/
 out/
 sounds/
 third-party/
-engines/band/
+engines/band-full/
 .cloudflare/
 .DS_Store

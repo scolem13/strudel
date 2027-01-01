@@ -27,7 +27,7 @@ import { registerShapes } from './shapes.js';
 import { createSplits } from './split.js';
 import { vimKeys } from './vim.js';
 import { createHelp, helping } from './help.js';
-import { knowSounds } from './knows.js';
+import { knowSounds, reference } from './knows.js';
 import { StateEffect } from '@codemirror/state';
 import { folding } from './fold.mjs';
 import { mayFrame } from './config.js';
@@ -249,4 +249,4 @@ mirror.prebaked.then(() => {
   if (parent !== window) parent.postMessage({ type: 'ready' }, '*'); // says nothing but "ready", so any page may hear it
 }, (e) => say('The sounds did not load: ' + e.message, true));
 
-window.StrudelMusic = { help, band: bandTools, ambient: { ...ambientTools, engine: ambientEngine, ...expandTools }, mirror, play, stop, link, explore, hear, place, rigList, grooveNames, webaudio, view, sounds, PEDALS, vimSwitch, midi: core.noteToMidi }; // for the tests
+window.StrudelMusic = { help, reference, band: bandTools, ambient: { ...ambientTools, engine: ambientEngine, ...expandTools }, mirror, play, stop, link, explore, hear, place, rigList, grooveNames, webaudio, view, sounds, PEDALS, vimSwitch, midi: core.noteToMidi }; // for the tests

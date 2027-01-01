@@ -51,11 +51,11 @@ const ambientKnobs = () => Object.values(ambientInfo().w ? ambientInfo().knobs :
 const soundLine = (x) => [x.type, x.set, x.sound.versions > 1 ? `${x.sound.versions} versions, ${x.name}:0 to ${x.name}:${x.sound.versions - 1}` : ''].filter(Boolean).join(' · ');
 
 function pedalDoc(p, key) {
-  const k = key && p.params.find((x) => x.id === key);
-  if (k) return { name: k.id, form: `.pedal("${p.id}", { ${k.id}: ${k.opts ? `'${k.opts[k.def ?? 0]}'` : num(k.def ?? 0)} })`, text: [k.name && norm(k.name) !== norm(k.id) ? k.name + '.' : '', `A knob of ${p.name}: ${knobRange(k)}. It is ${knobNow(k)} unless you say.`].join(' ').trim() };
-  if (key === 'press') return { name: 'press', form: `.pedal("${p.id}", { press: "<${p.buttons[0] || 'tap'} ~>" })`, text: p.buttons.length ? `Presses the buttons of ${p.name}: ${p.buttons.join(', ')}. ":hold" keeps one down and ":up" lets it go.` : `${p.name} has no buttons.`, facts: knobs(p) };
-  if (key === 'preset') return { name: 'preset', form: `.pedal("${p.id}", { preset: 'name', knob: value })`, text: 'Starts from a preset, and changes only the knobs you name.', facts: knobs(p) };
-  return { name: p.name, form: `.pedal("${p.id}", { ${p.params.slice(0, 2).map((x) => `${x.id}: …`).join(', ')} })`, text: p.about || '', facts: knobs(p), heads: ['Knob', 'From, to', 'Unless you say'] };
+  const k = key && p.params.find((x) => x.id === key), ref = 'pedal-' + p.id;
+  if (k) return { ref, name: k.id, form: `.pedal("${p.id}", { ${k.id}: ${k.opts ? `'${k.opts[k.def ?? 0]}'` : num(k.def ?? 0)} })`, text: [k.name && norm(k.name) !== norm(k.id) ? k.name + '.' : '', `A knob of ${p.name}: ${knobRange(k)}. It is ${knobNow(k)} unless you say.`].join(' ').trim() };
+  if (key === 'press') return { ref, name: 'press', form: `.pedal("${p.id}", { press: "<${p.buttons[0] || 'tap'} ~>" })`, text: p.buttons.length ? `Presses the buttons of ${p.name}: ${p.buttons.join(', ')}. ":hold" keeps one down and ":up" lets it go.` : `${p.name} has no buttons.`, facts: knobs(p) };
+  if (key === 'preset') return { ref, name: 'preset', form: `.pedal("${p.id}", { preset: 'name', knob: value })`, text: 'Starts from a preset, and changes only the knobs you name.', facts: knobs(p) };
+  return { ref, name: p.name, form: `.pedal("${p.id}", { ${p.params.slice(0, 2).map((x) => `${x.id}: …`).join(', ')} })`, text: p.about || '', facts: knobs(p), heads: ['Knob', 'From, to', 'Unless you say'] };
 }
 const knobs = (p, key) => p.params.map((k) => [k.id, knobRange(k), knobNow(k), k.id === key]);
 function bandChoices(key) {
@@ -70,10 +70,12 @@ function functionDoc(fn, outer = []) {
   return { name: fn, form: own?.[0] || (p.length ? `${chained ? '.' : ''}${fn}(${p.map((x) => x[0]).join(', ')})` : r?.c || plain[0]?.code || fn), text: own?.[1] || (ours || !r ? (ours || plain[0]).about + '.' : r.d), more: !own && ours ? r?.d || '' : '',
     facts: own ? [] : p.filter((x) => x[1]).map((x) => [x[0], x[1], '', false]), ideas, example: own ? '' : r?.x[0] || '', aka: r && !own ? [r.n, ...r.a.split(/,\s*/)].filter((x) => x && x !== fn).join(', ') : '' };
 }
-export function about(at) {
+const PAGE = { ambient: 'ambient', practice: 'practice', band: 'band', abc: 'abc', part: 'band' }; // function -> its place on the reference page
+export function about(at) { const d = find(at); if (d && !d.ref && at.fn) { const r = PAGE[methodOf(at.fn, (at.outer || []).slice(0, -1)).split('.')[0]]; if (r) d.ref = r; } return d; }
+function find(at) {
   if (!at || at.kind === 'comment') return null;
   if (at.kind === 'label') return { name: at.word + ':', form: `${at.word}: s("bd sd")`, text: 'The name of a layer. Put _ in front of it to silence the layer.' };
-  if (at.kind === 'name') return (at.fn && functionDoc(at.fn, at.within.outer)) || (at.within.fn ? about({ ...at.within, kind: at.within.inObject ? 'value' : 'call' }) : null);
+  if (at.kind === 'name') return (at.fn && functionDoc(at.fn, at.within.outer)) || (at.within.fn ? find({ ...at.within, kind: at.within.inObject ? 'value' : 'call' }) : null);
   if (!at.fn) return null;
   const key = at.kind === 'key' ? at.word : at.key, id = methodOf(at.fn, at.outer.slice(0, -1));
   if (id === 'pedal') { const p = pedalOf(at.arg === 0 && at.kind === 'string' ? at.all.text : at.first); if (p) { const d = pedalDoc(p, key); if (at.kind === 'string' && at.arg === 1 && !key && p.presets[at.all.text]) d.text = `“${at.all.text}” is a preset of ${p.name}. ${d.text}`; return d; } }
@@ -128,4 +130,15 @@ export function choices(at) {
   if (id === 'scale') { const from = at.all.from + at.all.text.indexOf(':') + 1, typed = at.all.text.includes(':') && at.from >= from && !/[<\s]/.test(at.all.text); return { title: 'Scales', list: SCALES.map((x) => ({ v: (typed ? '' : 'C4:') + x.replace(/ /g, ':') })), from: typed ? from : at.from, to: typed ? at.all.to : at.to }; }
   if (id === 'vowel') return { title: 'Vowels', list: [...'aeiou'].map((v) => ({ v })), ...word };
   return null;
+}
+
+// ---- everything that is ours, for the reference page (scripts/reference-page.mjs writes it)
+export function reference() {
+  const own = (k) => ({ id: k, name: k.split('.').pop(), form: OWN[k][0], text: OWN[k][1] }), pairs = (o) => Object.entries(o), entry = (e) => ({ id: e.id, name: e.label, text: (e.desc || '').replace(/ \(shown\)/g, '') });
+  return {
+    functions: Object.fromEntries(Object.keys(OWN).map((k) => [k, own(k)])),
+    pedals: Object.values(PEDALS).map((p) => ({ id: p.id, name: p.name, group: p.group, text: p.about || '', presets: Object.keys(p.presets), buttons: p.buttons, knobs: p.params.map((k) => ({ id: k.id, name: k.name || k.id, range: knobRange(k), now: String(knobNow(k)) })) })),
+    band: { options: pairs(BAND_KEYS), sounds: chordSounds().map((x) => [x.id, x.label]), players: Object.values(PARTS), fills: bandChoices('fills').map((x) => x.v), voicings: hasBand() ? Object.fromEntries(pairs(globalThis.BandCatalog.voicings).map(([k, v]) => [k, Object.keys(v)])) : {}, lists: Object.fromEntries(pairs(lists()).map(([k, l]) => [k, l.map(entry)])), groups: Object.fromEntries(lists().style.map((e) => [e.id, e.group])) },
+    practice: pairs(PLAY_KEYS), ambient: { times: pairs(TIME_KEYS), more: pairs(AMBIENT_MORE), presets: ambientPresets(), settings: ambientKnobs().map((k) => ({ id: k.id, name: k.name, range: settingRange(k), now: k.opts ? '' : num(k.def ?? k.min) })) },
+  };
 }
