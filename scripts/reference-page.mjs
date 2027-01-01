@@ -37,12 +37,35 @@ ${ex(tryBand("{ style: 'bossa' }"))}
 ${ex("setcpm(120/4)\nconst b = band('Dm7 | G7 | C^7 | A7', { style: 'swing' })\nstack(b.part('drums'), b.part('bass').lpf(600), b.part('chords').pedal(\"tremolo\"))", 'Each player by itself, so that one can have effects of its own. The players: ' + R.band.players.map((x) => `<code>${x}</code>`).join(' ') + '.')}
 ${ex("const tune = abc`M:4/4\nL:1/4\nK:G\n\"G\"G A B d | \"C\"e d c A | \"D7\"F A d c | \"G\"B G G2 |`\nsetcpm(110/4)\nstack(tune.s(\"piano\"), band(tune, { style: 'folk' }))", 'The band plays the chord symbols of a tune.')}
 ${ex(tryBand("{ style: 'swing', bass: 'two', drums: 'brushswing', on: 'rhodes' }"), 'A style with some parts changed. Every part can be used in every style.')}
+${ex("setcpm(120/4)\nconst b = band('Dm7 | G7 | C^7 | A7', { style: 'swing' })\nstack(b.part('drums'), b.part('bass').s(\"sawtooth\").lpf(500).amp(\"bass\"), b.part('chords'))", 'Another bass: <code>.s( )</code> after a player takes any sound, and the player keeps the swing. For the electric bass, write <code>bassOn: \'ebass\'</code> in the options.')}
 <p>A bar is what stands between two <code>|</code>. Chords in one bar share it equally, <code>.</code> holds a chord, and <code>%</code> repeats the bar before. Without <code>choruses</code> the band goes on, a little different each time through.</p>
 <h3 id="band-options">Options</h3>${table(['Option', 'What it does'], R.band.options)}
+<p>Sounds for <code>bassOn</code>: ${R.band.bassSounds.map(([id, l]) => `<code>${esc(id)}</code> ${esc(l)}`).join(', ')}.</p>
 <p>Sounds for <code>on</code> and <code>second</code>: ${R.band.sounds.map(([id, l]) => `<code>${esc(id)}</code> ${esc(l)}`).join(', ')}.</p>
 <p>Voicings on the piano: ${(R.band.voicings.piano || []).map((x) => `<code>${esc(x)}</code>`).join(' ')}. On the guitar: ${(R.band.voicings.guitar || []).map((x) => `<code>${esc(x)}</code>`).join(' ')}.</p>
 <h3 id="band-styles">Styles</h3>${table(['Style', 'Name', 'Group', 'What it is'], L.style.map((e) => Object.assign([e.id, e.name, R.band.groups[e.id] || '', e.text], { id: 'style-' + e.id })))}
 <h3>Parts</h3>${Object.entries(TITLES).map(bandList).join('\n')}</section>`;
+
+// ---- amps and the organ
+const AR = "note(\"<[a2,e3] [f2,c3] [c3,g3] [g2,d3]>*2\")";
+const amps = `<section id="amps"><h2>Amps</h2>${F('amp')}
+${ex(`setcpm(90/4)\n${AR}.s("sawtooth").gain(.6)\n  .amp("tweed", { drive: .7, treble: .4 })`, 'Any sound through an amp.')}
+${ex(`setcpm(90/4)\n${AR}.s("crunch").amp({ drive: "<.2 .8>" })`, 'The knobs of the amp a sound has already, here as a pattern.')}
+${ex("setcpm(120/4)\nconst b = band('Am7 | D7', { style: 'rock', on: 'rkguitar' })\nstack(\n  b.part('drums'),\n  b.part('bass').amp(\"bass\", { drive: .7 }),\n  b.part('chords').amp(\"tweed\").pedal(\"tremolo\")\n)", 'In the band: an amp for the bass, and another amp for the guitar.')}
+${table(['Amp', 'Name', 'What it is', 'Knobs'], R.amps.map((a) => [a.id, a.name, a.text, a.knobs.join(', ')]))}
+<h3>Knobs</h3>${table(['Knob', 'What it does', 'From, to', 'Unless you say'], R.ampKnobs)}
+<p>Sounds that have an amp already: <code>crunch</code>, <code>hammond</code>, and in the band <code>rhodes</code>, <code>wurli</code> and the electric guitars. The order is always notes, Strudel's filters, amp, pedals, room and delay. <code>.gain( )</code> comes before the amp, so it also changes how rough it gets. <code>level</code> and <code>.postgain( )</code> come after it.</p></section>`;
+const OC = 'note("<[a3,c4,e4] [a3,c4,f4] [g3,c4,e4] [g3,b3,d4]>").s("hammond")', O = (k) => F(k).replace('<p>', `<p id="organ-${k}" data-find>`);
+const organ = `<section id="organ"><h2>Organ</h2><p>A tonewheel organ with nine drawbars and a turning speaker: <code>.s("hammond")</code> for notes of your own, <code>on: 'hammond'</code> in the band.</p>
+${ex(`setcpm(90/4)\n${OC}\n  .drawbars("<888000000 888888888>").leslie("<slow fast>/2")`, 'Notes of your own. The drawbars change in every bar, the speaker every two.')}
+${ex("setcpm(120/4)\nconst b = band('Am7 | D7', { style: 'funk', on: 'hammond' })\nstack(b.part('bass drums'), b.part('chords').drawbars(\"888000000\").percussion(\"3rd\"))", 'In the band. The organist works the pedal and the speaker, until you write <code>.swell( )</code> or <code>.leslie( )</code>.')}
+${ex(`setcpm(90/4)\n${AR}.s("crunch").amp("rotary").leslie("fast")`, 'A guitar through the turning speaker.')}
+${['drawbars', 'leslie', 'swell', 'percussion', 'keyclick'].map(O).join('')}
+<h3>Drawbar settings</h3>${table(['Drawbars', 'Sound'], R.organ.drawbars)}
+<p>The nine, from left to right: ${R.organ.bars.map((x) => `<code>${esc(x)}</code>`).join(' ')}. Any nine numbers from 0 to 8 will do. 8' sounds the note you wrote, and 16' an octave below it. Each step is 3 dB.</p>
+<h3>Speaker</h3>${table(['Speed', 'What it does'], R.organ.leslie)}
+<h3>Percussion</h3>${table(['Setting', 'What it does'], R.organ.percussion)}
+<p>Drawbars and the other controls change when a note begins. Notes that are still sounding change with it.</p></section>`;
 
 // ---- tunes, practice, ambient
 const deg = `<section id="deg"><h2>Notes of a scale, counted from 1</h2>${F('deg')}
@@ -68,7 +91,7 @@ ${['go', 'change', 'wait'].map((k) => F('ambient.' + k)).join('')}
 const keys = `<section id="keys"><h2>Keys</h2>${table(['Key', 'What it does'], [['Ctrl+Enter', 'Play'], ['Ctrl+.', 'Stop'], ['Alt+/, Ctrl+Space', 'Opens the suggestions'], ['n', 'Opens the suggestions, in normal mode (with Vim keys)'], ['Ctrl+n', 'Opens the suggestions, in insert mode (with Vim keys)'], ['Ctrl+n, Ctrl+p', 'Move in the suggestions'], ['Enter, Tab', 'Take one'], ['Esc', 'Closes the suggestions']])}
 <h3>With Vim keys on</h3>${table(['Key', 'What it does'], [['Space Space', 'Plays, or updates what is playing'], ['Space p', 'Plays'], ['Space s', 'Stops'], ['Space u', 'Updates what is playing. When nothing plays, it only checks the code'], ['jk', 'Leaves insert mode or a selection'], ['vv', 'Selects the line'], ['gcc', 'Switches the line off or on. 3gcc: three lines'], ['gc', 'Switches the selected lines off or on'], [':w, :q', 'Play and stop']])}</section>`;
 
-const SECTIONS = [['pedals', 'Pedals'], ['band', 'Band'], ['deg', 'Notes of a scale'], ['abc', 'Tunes in ABC'], ['practice', 'Practice sessions'], ['ambient', 'Ambient Generator'], ['keys', 'Keys']];
+const SECTIONS = [['pedals', 'Pedals'], ['band', 'Band'], ['amps', 'Amps'], ['organ', 'Organ'], ['deg', 'Notes of a scale'], ['abc', 'Tunes in ABC'], ['practice', 'Practice sessions'], ['ambient', 'Ambient Generator'], ['keys', 'Keys']];
 const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Reference: Strudel with pedals</title><link rel="icon" href="data:,">
 <!-- written by scripts/reference-page.mjs: do not edit by hand -->
@@ -84,7 +107,7 @@ code{color:#c3e88d;font-size:.88em;overflow-wrap:anywhere}#bar{position:sticky;t
 <p><a href="/">Back to the editor</a></p>
 <div id="bar"><input id="find" type="search" placeholder="Find a pedal, a knob, a style..." aria-label="Find on this page"><nav aria-label="Sections">${SECTIONS.map(([id, t]) => `<a href="#${id}">${t}</a>`).join('')}</nav></div>
 <p id="none" role="status" hidden>Nothing here has all of these words.</p>
-<main>${[pedals, band, deg, abc, practice, ambient, keys].join('\n')}</main>
+<main>${[pedals, band, amps, organ, deg, abc, practice, ambient, keys].join('\n')}</main>
 <script>
 const find = document.getElementById('find'), none = document.getElementById('none'), all = [...document.querySelectorAll('[data-find]')], texts = new Map(all.map((e) => [e, e.textContent.toLowerCase()])), rest = [...document.querySelectorAll('.ex, section > p, section > h3, main .wide')].filter((e) => !e.closest('details')), was = new Map();
 function filter() {

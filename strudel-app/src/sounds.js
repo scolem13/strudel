@@ -3,7 +3,8 @@
 import { getAudioContext, registerSound } from '@strudel/webaudio';
 import { valueToMidi } from '@strudel/core';
 
-export const AMPS = { crunch: 'rkguitar' }; // Strudel name -> BandSounds name. The amp is put on by rig.js
+export const AMPS = { crunch: 'rkguitar', hammond: 'hammond' }; // Strudel name -> BandSounds name. The amp is put on by rig.js
+export const strips = new Map(); // a rig's orbit -> where its amp comes out: the place the organ's drawbars belong to
 let _bank;
 export const bank = () => (_bank ??= globalThis.BandSounds.create(getAudioContext()));
 
@@ -14,7 +15,7 @@ loadSounds.register = () => {
   for (const [name, inst] of Object.entries(AMPS)) {
     registerSound(name, (t, value, onended) => {
       const node = new GainNode(getAudioContext());
-      const voice = bank().play(inst, { midi: valueToMidi(value, 52), vel: value.touch ?? 0.7, dur: value.duration, raw: true }, t, node);
+      const voice = bank().play(inst, { midi: valueToMidi(value, inst === 'hammond' ? 60 : 52), vel: value.touch ?? 0.7, dur: value.duration, raw: true, strip: strips.get(value.orbit) }, t, node);
       if (!voice) return;
       voice.src.addEventListener('ended', onended);
       return { node, stop: (at) => { try { voice.src.stop(at); } catch { /* already over */ } } };

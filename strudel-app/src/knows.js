@@ -4,7 +4,8 @@
 //   about(at)   -> { name, form, text, more, facts: [[name, value, is it the one at the cursor]], example, ideas: [[name, code]] } or null      at: from context.js
 //   choices(at) -> { list: [{ v: what to write, label, detail, item? }], from, to, title } or null
 import { ambientInfo } from './ambient.js';
-import { chordSounds, hasBand, lists, PARTS } from './band.js';
+import { AMP, ampNamed, BARS, DRAWBARS, KNOBS as AMP_KNOBS, knobsOf, PERCUSSION, SPEEDS } from './amps.js';
+import { bassSounds, chordSounds, hasBand, lists, PARTS } from './band.js';
 import { catalog } from './catalog.js';
 import { grooveInfo, grooveNames } from './grooves.js';
 import { find as pedalNamed, PEDALS } from './pedals.js';
@@ -26,9 +27,15 @@ const OWN = {
   deg: ['deg("1 3 5 3")', 'The notes of a scale, counted from 1. Write .scale( ) after it. 8 is home an octave up, and it goes on: 13, 15. b3 is a half step lower, #4 a half step higher. A minus means the octave below: -7 is the next note down from 1. Strudel\'s own n("0 2 4 2") is the same notes counted from 0.'],
   groove: ['groove("name", "part")', 'A groove sent in by the page around the app. Without a part, all of it.'],
   part: ['.part("bass drums")', 'Only these players of the band or of a groove.'],
-  band: ["band('Dm7 | G7 | C', { style: 'bossa' })", hasBand() ? 'The Backing Track band plays these chords. Bars stand between |, and the chords in a bar share it equally.' : 'The band is not in this copy of the app.'],
+  amp: ['.amp("tweed", { drive: .6 })', 'Puts any sound through an amplifier, before the pedals. It takes the place of the amp the sound has already. .amp({ drive: .8 }) turns the knobs of the sound\'s own amp, and .amp("none") takes the amp away. Knobs can be patterns: { drive: "<.3 .8>" }. Notes with one amp share it and its knobs; .orbit(2) gives another. With a number, .amp(.5) is Strudel\'s own: a loudness.'],
+  drawbars: ['.drawbars("888000000")', 'The nine drawbars of the organ, from left to right as on the instrument: 0 is in, 8 is all the way out. For .s("hammond") and for the band with { on: \'hammond\' }. A pattern changes them as the notes go: "<888000000 888888888>".'],
+  leslie: ['.leslie("<slow fast>")', 'The speed of the organ\'s turning speaker: slow, fast or stop. It takes a moment to speed up. In the band the organist works it until you write this; "auto" gives it back. A sound without an amp goes through the speaker too; for one that has an amp, write .amp("rotary") first.'],
+  swell: ['.swell(.7)', 'The organ\'s volume pedal, 0 to 1. It is never silent, and further open it also gets rougher. An organ has no touch, so this is its loud and soft. In the band the organist works it until you write this.'],
+  percussion: ['.percussion("3rd")', 'A short ping at the start of the organ\'s notes: 2nd, 3rd or off. After a colon: fast or slow, soft or loud, as in "3rd:slow". Only notes struck while no other key is down have it. The highest drawbar is silent while it is on.'],
+  keyclick: ['.keyclick(.5)', 'The click at the start of the organ\'s notes, 0 to 1. It is .5 unless you say.'],
+  band: ["band('Dm7 | G7 | C', { style: 'bossa' })", hasBand() ? 'The Backing Track band plays these chords. Bars stand between |, and the chords in a bar share it equally. .part(\'bass\') is one player alone, for a sound, an amp or a pedal of its own: .part(\'bass\').s("sawtooth").amp("bass").' : 'The band is not in this copy of the app.'],
 };
-const BAND_KEYS = { style: 'The style of the whole band', bass: 'The bass line', rhythm: 'The rhythm of the chords', drums: 'The drum groove', congas: 'The conga pattern', on: 'What the chords are played on', second: 'A second chord player', voicing: 'How the chords are spread', transpose: 'Up or down, in half steps', seed: 'Another number gives another performance', choruses: 'So many times through, then an ending', swing: '.5 is even, .67 is triplet swing', feel: 'Swing or even eighths', fills: 'How many drum fills', level: 'How hard they play, 0 to 1', variation: 'How much they vary, 0 to 1', rest: 'Who does not play', meter: 'Such as 3/4', loose: '0 is as exact as a machine' };
+const BAND_KEYS = { style: 'The style of the whole band', bass: 'The bass line', bassOn: 'What the bass is played on. For any other sound: .part(\'bass\').s("sawtooth")', rhythm: 'The rhythm of the chords', drums: 'The drum groove', congas: 'The conga pattern', on: 'What the chords are played on', second: 'A second chord player', voicing: 'How the chords are spread', transpose: 'Up or down, in half steps', seed: 'Another number gives another performance', choruses: 'So many times through, then an ending', swing: '.5 is even, .67 is triplet swing', feel: 'Swing or even eighths', fills: 'How many drum fills', level: 'How hard they play, 0 to 1', variation: 'How much they vary, 0 to 1', rest: 'Who does not play', meter: 'Such as 3/4', loose: '0 is as exact as a machine' };
 const PLAY_KEYS = { bpm: 'Beats a minute, or two numbers to speed up', times: 'So many times', for: "So long, such as '2:00'", bars: 'How many bars the music has', click: 'true adds a click', name: 'What the screen says' };
 const TIME_KEYS = { over: 'How long the change takes, in seconds or as 1:30', hold: 'How long to stay there' }, AMBIENT_MORE = { volume: 'The loudness of it all, 0 to 4', chord: 'The drone in ABC, in single quotes', notes: 'The notes of the melody in ABC, in single quotes' };
 const SCALES = ['major', 'minor', 'dorian', 'phrygian', 'lydian', 'mixolydian', 'locrian', 'harmonic minor', 'melodic minor', 'major pentatonic', 'minor pentatonic', 'blues', 'whole tone', 'chromatic', 'bebop', 'altered', 'phrygian dominant', 'lydian dominant', 'diminished', 'augmented', 'hirajoshi', 'in-sen', 'iwato', 'kumoijoshi', 'pelog', 'flamenco', 'double harmonic major', 'hungarian minor', 'ritusen', 'egyptian'];
@@ -60,9 +67,20 @@ function pedalDoc(p, key) {
 }
 const knobs = (p, key) => p.params.map((k) => [k.id, knobRange(k), knobNow(k), k.id === key]);
 function bandChoices(key) {
-  const L = lists(), l = key === 'on' || key === 'second' ? chordSounds() : L[key]; if (l) return l.map((e) => ({ v: e.id, detail: e.label, text: e.desc }));
+  if (key === 'bassOn') return bassSounds().map((e) => ({ v: e.id, detail: e.label })); const L = lists(), l = key === 'on' || key === 'second' ? chordSounds() : L[key]; if (l) return l.map((e) => ({ v: e.id, detail: e.label, text: e.desc }));
   return { fills: ['auto', 'busy', 'none'].map((v) => ({ v })), rest: Object.values(PARTS).map((v) => ({ v })) }[key] || null;
 }
+
+// ---- amps and the organ
+const ampOfCall = (at) => { try { return ampNamed(at.arg === 0 && at.kind === 'string' && !at.inObject ? at.all.text : at.first); } catch { return null; } };
+const ampKnobs = (a) => (a ? (a.inst ? knobsOf(a.inst) : []) : AMP_KNOBS), ampRow = (key) => (k) => [k.id, `${num(k.min)} to ${num(k.max)}`, k.def == null ? 'as made' : num(k.def), k.id === key];
+function ampDoc(a, key) {
+  const k = key && ampKnobs(a).find((x) => x.id === key), heads = ['Knob', 'From, to', 'Unless you say'], facts = ampKnobs(a).map(ampRow(key)), ref = 'amps';
+  if (k) return { ref, name: k.id, form: `.amp(${a ? `"${a.id}", ` : ''}{ ${k.id}: ${num(k.def ?? k.min)} })`, text: `${k.name}: ${num(k.min)} to ${num(k.max)}.${k.id === 'drive' ? ' .5 is the amp as it was made.' : ['bass', 'mid', 'treble'].includes(k.id) ? ' .5 changes nothing.' : ''}`, facts, heads };
+  return a ? { ref, name: a.name, form: `.amp("${a.id}"${a.inst ? ', { drive: .5 }' : ''})`, text: a.about + '.', facts, heads, ideas: [], more: '' } : { ref, name: 'amp', form: OWN.amp[0], text: OWN.amp[1], facts, heads, ideas: Object.values(AMP).map((x) => [x.name, `.amp("${x.id}")`, x.about]) };
+}
+const ORGAN = { drawbars: () => DRAWBARS, leslie: () => Object.entries(SPEEDS), percussion: () => Object.entries(PERCUSSION) }; // -> [[what to write, what it is]]
+function organDoc(id, word) { const all = ORGAN[id]?.() || [], known = all.find(([v]) => v === word), d = { ref: 'organ', name: id, form: OWN[id][0], text: OWN[id][1], facts: [], ideas: all.map(([v, t]) => [t, `.${id}("${v}")`, t]) }; if (known) { d.form = `.${id}("${word}")`; d.text = `${known[1]}. ${d.text}`; } if (id === 'drawbars') { d.heads = ['Drawbar', 'Pitch', 'Out']; d.facts = BARS.map((b, i) => [String(i + 1), b, /^\d{9}$/.test(word || '') ? word[i] : '', false]); } return d; }
 
 // ---- a function, by its name
 function functionDoc(fn, outer = []) {
@@ -71,15 +89,17 @@ function functionDoc(fn, outer = []) {
   return { name: fn, form: own?.[0] || (p.length ? `${chained ? '.' : ''}${fn}(${p.map((x) => x[0]).join(', ')})` : r?.c || plain[0]?.code || fn), text: own?.[1] || (ours || !r ? (ours || plain[0]).about + '.' : r.d), more: !own && ours ? r?.d || '' : '',
     facts: own ? [] : p.filter((x) => x[1]).map((x) => [x[0], x[1], '', false]), ideas, example: own ? '' : r?.x[0] || '', aka: r && !own ? [r.n, ...r.a.split(/,\s*/)].filter((x) => x && x !== fn).join(', ') : '' };
 }
-const PAGE = { ambient: 'ambient', practice: 'practice', band: 'band', abc: 'abc', part: 'band', deg: 'deg' }; // function -> its place on the reference page
+const PAGE = { ambient: 'ambient', practice: 'practice', band: 'band', abc: 'abc', part: 'band', deg: 'deg', amp: 'amps', drawbars: 'organ', leslie: 'organ', swell: 'organ', percussion: 'organ', keyclick: 'organ' }; // function -> its place on the reference page
 export function about(at) { const d = find(at); if (d && !d.ref && at.fn) { const r = PAGE[methodOf(at.fn, (at.outer || []).slice(0, -1)).split('.')[0]]; if (r) d.ref = r; } return d; }
 function find(at) {
   if (!at || at.kind === 'comment') return null;
   if (at.kind === 'label') return { name: at.word + ':', form: `${at.word}: s("bd sd")`, text: 'The name of a layer. Put _ in front of it to silence the layer.' };
+  if (at.kind === 'name' && at.fn === 'amp') return ampDoc(null); if (at.kind === 'name' && at.fn && PAGE[at.fn] === 'organ') return organDoc(at.fn);
   if (at.kind === 'name') return (at.fn && functionDoc(at.fn, at.within.outer)) || (at.within.fn ? find({ ...at.within, kind: at.within.inObject ? 'value' : 'call' }) : null);
   if (!at.fn) return null;
   const key = at.kind === 'key' ? at.word : at.key, id = methodOf(at.fn, at.outer.slice(0, -1));
   if (id === 'pedal') { const p = pedalOf(at.arg === 0 && at.kind === 'string' ? at.all.text : at.first); if (p) { const d = pedalDoc(p, key); if (at.kind === 'string' && at.arg === 1 && !key && p.presets[at.all.text]) d.text = `“${at.all.text}” is a preset of ${p.name}. ${d.text}`; return d; } }
+  if (id === 'amp') return ampDoc(ampOfCall(at), key); if (PAGE[id] === 'organ') return organDoc(id, at.kind === 'string' ? at.word : '');
   if (/^ambient/.test(id) && key) {
     const k = ambientKnobs().find((x) => x.id === key), t = TIME_KEYS[key] || AMBIENT_MORE[key];
     if (k) return { name: key, form: `{ ${key}: ${k.opts ? `'${k.opts[0][1]}'` : num(k.def ?? k.min)} }`, text: `${k.name}, a setting of the Ambient Generator: ${settingRange(k)}.`, facts: [] }; if (t) return { name: key, form: `{ ${key}: … }`, text: t + '.' };
@@ -97,7 +117,7 @@ function find(at) {
 // ---- what could be written here
 const NAMES = (() => { // every function: ours first, then Strudel's
   const out = new Map(), put = (v, detail, chain, ours) => { if (!out.has(v)) out.set(v, { v, detail, chain, ours, fn: true }); };
-  for (const k of ['pedal', 'part']) put(k, k === 'pedal' ? 'Sends the sound through a pedal' : 'Only some players', true, true); for (const [k, d] of [['ambient', 'The Ambient Generator'], ['practice', 'A practice session'], ['band', 'The Backing Track band'], ['abc', 'A melody in ABC'], ['deg', 'Notes of a scale, counted from 1'], ['groove', 'A groove by its name']]) if (k !== 'band' || hasBand()) put(k, d, false, true);
+  for (const [k, d] of [['pedal', 'Sends the sound through a pedal'], ['part', 'Only some players'], ['amp', 'An amplifier for any sound'], ['drawbars', 'The nine drawbars of the organ'], ['leslie', 'The turning speaker: slow, fast, stop'], ['swell', 'The volume pedal of the organ'], ['percussion', 'A ping at the start of the organ\'s notes'], ['keyclick', 'The click of the organ\'s keys']]) put(k, d, true, true); for (const [k, d] of [['ambient', 'The Ambient Generator'], ['practice', 'A practice session'], ['band', 'The Backing Track band'], ['abc', 'A melody in ABC'], ['deg', 'Notes of a scale, counted from 1'], ['groove', 'A groove by its name']]) if (k !== 'band' || hasBand()) put(k, d, false, true);
   for (const [k, l] of PLAIN) put(k, l[0].about, l[0].code[0] === '.', true); for (const r of REFERENCE) { put(r.n, r.d, !!r.c, false); for (const a of r.a.split(/,\s*/)) if (/^\w+$/.test(a)) put(a, 'The same as ' + r.n, !!r.c, false); }
   return [...out.values()];
 })();
@@ -114,6 +134,7 @@ export function choices(at) {
     const l = id === 'pedal' ? (pedalOf(at.first) ? [...pedalOf(at.first).params.map((k) => ({ v: k.id, detail: `${knobRange(k).slice(0, 60)}`, key: true, quoted: !!k.opts })), ...(Object.keys(pedalOf(at.first).presets).length ? [{ v: 'preset', detail: 'Start from a preset', key: true, quoted: true }] : []), ...(pedalOf(at.first).buttons.length ? [{ v: 'press', detail: 'Press its buttons', key: true, quoted: true }] : [])] : null)
       : /^ambient(\.go|\.change)?$/.test(id) ? [...keyList(id === 'ambient' ? { over: TIME_KEYS.over } : TIME_KEYS), ...keyList(AMBIENT_MORE).map((x) => ({ ...x, quoted: x.v !== 'volume' })), ...ambientKnobs().map((k) => ({ v: k.id, detail: `${k.name}: ${settingRange(k).slice(0, 50)}`, key: true, quoted: !!k.opts }))]
       : id === 'band' && hasBand() ? keyList(BAND_KEYS).map((x) => ({ ...x, quoted: !/^(transpose|seed|choruses|swing|level|variation|loose)$/.test(x.v) })) : id === 'practice.play' ? keyList(PLAY_KEYS) : null;
+    if (id === 'amp') return { title: 'Knobs', list: ampKnobs(ampOfCall(at)).map((k) => ({ v: k.id, detail: `${k.name}: ${num(k.min)} to ${num(k.max)}`, key: true })), ...word, called: at.colon };
     return l && { title: id === 'pedal' ? 'Knobs' : 'Options', list: l, ...word, called: at.colon };
   }
   if (at.kind !== 'string') return null;
@@ -122,6 +143,8 @@ export function choices(at) {
     if (key === 'preset' || !at.inObject) return { title: 'Presets', list: Object.keys(p.presets).map((v) => ({ v })), ...whole }; if (key === 'press') return { title: 'Buttons', list: p.buttons.map((v) => ({ v })), ...word };
     const k = p.params.find((x) => x.id === key); return k?.opts ? { title: k.name || k.id, list: k.opts.map((v) => ({ v })), ...whole } : null;
   }
+  if (id === 'amp') return at.inObject || at.arg ? null : { title: 'Amps', list: Object.values(AMP).map((a) => ({ v: a.id, detail: `${a.name}: ${a.about}` })), ...word };
+  if (ORGAN[id]) return { title: { drawbars: 'Drawbars', leslie: 'Speeds', percussion: 'Percussion' }[id], list: ORGAN[id]().map(([v, detail]) => ({ v, detail })), ...(id === 'percussion' ? { from: at.from - (/[\w:]*$/.exec(at.all.text.slice(0, at.from - at.all.from))[0].length), to: at.to } : word) };
   if (/^ambient(\.go)?$/.test(id) && !at.inObject) return at.arg === 0 ? { title: 'Presets', list: ambientPresets().map((v) => ({ v })), ...whole } : null;
   if (/^ambient/.test(id)) { const k = ambientKnobs().find((x) => x.id === key); return k?.opts ? { title: k.name, list: k.opts.map((o) => ({ v: o[1] })), ...whole } : null; }
   if (id === 'band') { const l = key && bandChoices(key); return l ? { title: BAND_KEYS[key], list: l, ...whole, many: l.length > 60 } : null; }
@@ -139,7 +162,9 @@ export function reference() {
   return {
     functions: Object.fromEntries(Object.keys(OWN).map((k) => [k, own(k)])),
     pedals: Object.values(PEDALS).map((p) => ({ id: p.id, name: p.name, group: p.group, text: p.about || '', presets: Object.keys(p.presets), buttons: p.buttons, knobs: p.params.map((k) => ({ id: k.id, name: k.name || k.id, range: knobRange(k), now: String(knobNow(k)) })) })),
-    band: { options: pairs(BAND_KEYS), sounds: chordSounds().map((x) => [x.id, x.label]), players: Object.values(PARTS), fills: bandChoices('fills').map((x) => x.v), voicings: hasBand() ? Object.fromEntries(pairs(globalThis.BandCatalog.voicings).map(([k, v]) => [k, Object.keys(v)])) : {}, lists: Object.fromEntries(pairs(lists()).map(([k, l]) => [k, l.map(entry)])), groups: Object.fromEntries(lists().style.map((e) => [e.id, e.group])) },
+    amps: Object.values(AMP).map((a) => ({ id: a.id, name: a.name, text: a.about, knobs: a.inst ? knobsOf(a.inst).map((k) => k.id) : [] })), ampKnobs: AMP_KNOBS.map((k) => [k.id, k.name, `${num(k.min)} to ${num(k.max)}`, k.def == null ? 'as the amp was made' : num(k.def)]),
+    organ: { bars: BARS, drawbars: DRAWBARS, leslie: pairs(SPEEDS), percussion: pairs(PERCUSSION) },
+    band: { bassSounds: bassSounds().map((x) => [x.id, x.label]), options: pairs(BAND_KEYS), sounds: chordSounds().map((x) => [x.id, x.label]), players: Object.values(PARTS), fills: bandChoices('fills').map((x) => x.v), voicings: hasBand() ? Object.fromEntries(pairs(globalThis.BandCatalog.voicings).map(([k, v]) => [k, Object.keys(v)])) : {}, lists: Object.fromEntries(pairs(lists()).map(([k, l]) => [k, l.map(entry)])), groups: Object.fromEntries(lists().style.map((e) => [e.id, e.group])) },
     practice: pairs(PLAY_KEYS), ambient: { times: pairs(TIME_KEYS), more: pairs(AMBIENT_MORE), presets: ambientPresets(), settings: ambientKnobs().map((k) => ({ id: k.id, name: k.name, range: settingRange(k), now: k.opts ? '' : num(k.def ?? k.min) })) },
   };
 }

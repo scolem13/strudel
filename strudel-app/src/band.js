@@ -3,18 +3,19 @@
 //   band('Dm7 | G7 | C^7 | A7 Eb7', { style: 'bossa' })      bars between |, a bar's chords in equal parts; . holds a chord, % repeats a bar
 //   band(tune, { style: 'swing' })                           the chord symbols of   const tune = abc`...`   with its repeats and sections
 //   const b = band('...', { style: 'swing' })
+//   b.part('bass').s("sawtooth")                             any other sound; it keeps the feel. Amps for any player, and the organ's drawbars: amps.js
 //   stack(b.part('drums'), b.part('chords').pedal("tremolo"), b.part('bass').lpf(400))        each player by itself: bass, chords, chords2, drums, congas
 // Options: style, bass, rhythm, drums, congas, voicing (names in the list under Band), on (what the chords are played on), second (a second one),
-// transpose, seed (another number, another performance), choruses (that many with an ending, then from the top; without it the band goes on and on,
+// bassOn (what the bass is played on: 'bass' or 'ebass'), transpose, seed (another number, another performance), choruses (that many with an ending, then from the top; without it the band goes on and on,
 // different each time), swing (.5 to .75), feel, fills ('auto', 'busy', 'none'...), level (0 to 1, how hard they play), variation, rest, meter, loose (0: like a machine).
 // The notes are written by the site's own players, chorus by chorus, as its Backing Track page does. Swing and looseness are put on when a note is
 // sent off, so the grid and the notation show plain eighths, as a chart would.
 import { Fraction, Hap, isPattern, Pattern, TimeSpan, valueToMidi } from '@strudel/core';
 import { getAudioContext, registerSound } from '@strudel/webaudio';
-import { AMPS, bank } from './sounds.js';
+import { AMPS, bank, strips } from './sounds.js';
 import { meterRead } from './abc.js';
 
-export const SOUNDS = { bass: ['bass', 'ebass'], chords: ['piano', 'epiano', 'rhodes', 'wurli', 'guitar', 'aguitar', 'nguitar', 'clguitar', 'blguitar', 'twguitar', 'rkguitar', 'hgguitar'] };
+export const SOUNDS = { bass: ['bass', 'ebass'], chords: ['piano', 'epiano', 'rhodes', 'wurli', 'guitar', 'aguitar', 'nguitar', 'clguitar', 'blguitar', 'twguitar', 'rkguitar', 'hgguitar', 'hammond'] };
 const LAY = { bass: -.006, comp: .008, comp2: .010, drums: 0, congas: .002 }, JITTER = { bass: .003, comp: .004, comp2: .004, drums: .002, congas: .003 }; // player.js: where each player sits, in seconds
 export const PARTS = { bass: 'bass', comp: 'chords', comp2: 'chords2', drums: 'drums', congas: 'congas' };
 const RECORDED = ['walkrec', 'comprec']; // lines cut from recordings: their data stays on the site
@@ -34,7 +35,7 @@ export function registerBand() {
   }, { type: 'sample' });
   for (const inst of [...SOUNDS.bass, ...SOUNDS.chords]) {
     const amp = !!globalThis.BandSounds.getAmp?.(inst)?.length; if (amp) AMPS['band_' + inst] = inst;
-    reg('band_' + inst, (v, t, node) => bank().play(inst, { midi: valueToMidi(v, 60), vel: v.touch ?? .7, dur: v.duration, raw: amp, ...(v.palm ? { cutoff: 1100 } : {}) }, t, node));
+    reg('band_' + inst, (v, t, node) => bank().play(inst, { midi: valueToMidi(v, 60), vel: v.touch ?? .7, dur: v.duration, raw: amp, strip: strips.get(v.orbit), ...(v.palm ? { cutoff: 1100 } : {}) }, t, node));
   }
   for (const [kit, list] of [['kit', PIECES], ['congas', HANDS]]) for (const piece of list) reg('band_' + piece, (v, t, node) => bank().play(kit, { piece, vel: v.touch ?? .7 }, t, node));
 }
@@ -59,12 +60,13 @@ function chart(text, meter) {
   });
   return head + out.join('|') + '|]';
 }
-const known = { style: 1, bass: 1, rhythm: 1, drums: 1, congas: 1, voicing: 1, on: 1, second: 1, transpose: 1, seed: 1, choruses: 1, swing: 1, feel: 1, fills: 1, level: 1, variation: 1, rest: 1, meter: 1, loose: 1, opts: 1 };
+const known = { style: 1, bass: 1, bassOn: 1, rhythm: 1, drums: 1, congas: 1, voicing: 1, on: 1, second: 1, transpose: 1, seed: 1, choruses: 1, swing: 1, feel: 1, fills: 1, level: 1, variation: 1, rest: 1, meter: 1, loose: 1, opts: 1 };
 function choose(what, list, x) { // by id, by the name on the menu, or the start of it; "walk+two" is a blend
   return words(x).split('+').map((w) => { const n = norm(w), e = n && (list.find((q) => norm(q.id) === n) || list.find((q) => norm(q.label) === n) || list.find((q) => norm(q.label).startsWith(n)) || list.find((q) => norm(q.label).includes(n))); return e ? e.id : fail(`there is no ${what} called "${w}". There are: ${list.map((q) => q.id).join(', ')}`); }).join('+');
 }
 export const lists = () => { if (!hasBand()) return { style: [], bass: [], rhythm: [], drums: [], congas: [] }; const C = globalThis.BandCatalog, ok = (l) => l.filter((x) => !RECORDED.includes(x.id)); return { style: C.styles, bass: ok(C.bass), rhythm: ok(C.comp), drums: ok(C.drums), congas: ok(C.congas) }; };
 const soundList = () => { const S = globalThis.BandSounds, names = new Map([...S.sounds('piano'), ...S.sounds('guitar')].map((x) => [x.id ?? x, x.label ?? x.id ?? x])); return SOUNDS.chords.map((id) => ({ id, label: names.get(id) || id })); };
+export const bassSounds = () => [{ id: 'bass', label: 'Double bass' }, { id: 'ebass', label: 'Electric bass' }];
 export const chordSounds = () => (hasBand() ? soundList() : []);
 
 function settings(o) { // the page's own settings for these choices
@@ -73,6 +75,7 @@ function settings(o) { // the page's own settings for these choices
   const style = o.style == null ? 'swing' : choose('style', L.style, o.style), on = o.on == null ? null : choose('sound for the chords', soundList(), o.on), family = on && S.family(on), out = { ...C.styleOpts(style, family || undefined).opts, styleId: style }; if (on) out.compSound = on;
   if (!SOUNDS.chords.includes(out.compSound)) out.compSound = out.comp === 'guitar' ? 'guitar' : 'piano';
   if (o.bass != null) out.bassFeel = choose('bass line', L.bass, o.bass); if (o.rhythm != null) out.compRhythm = choose('rhythm', L.rhythm, o.rhythm); if (o.drums != null) out.groove = choose('drum groove', L.drums, o.drums); if (o.congas != null) out.congas = choose('conga pattern', L.congas, o.congas);
+  if (o.bassOn != null) out.bassSound = choose('sound for the bass', bassSounds(), o.bassOn) === 'ebass' ? 'electric' : 'acoustic';
   if (o.voicing != null) out.voicing = choose('voicing', Object.keys(C.voicings[out.comp]).map((id) => ({ id, label: id })), o.voicing); if (o.second != null) out.second = C.secondFor(style, choose('sound', soundList(), o.second));
   if (o.swing != null) out.swingSet = number('swing', .5, .75); if (o.feel != null) out.feel = choose('feel', C.feels, o.feel); if (o.fills != null) out.fills = words(o.fills); if (o.level != null) out.level = number('level', 0, 1); if (o.variation != null) out.variation = number('variation', 0, 1);
   if (o.rest != null) { const back = { chords: 'comp', chords2: 'comp2' }; out.rest = [o.rest].flat().flatMap((x) => words(x).split(/[\s,]+/)).map((x) => { if (!Object.values(PARTS).includes(x)) fail(`nobody is called "${x}". The players: ${Object.values(PARTS).join(', ')}`); return back[x] || x; }); }
@@ -110,6 +113,9 @@ export function band(chords, o = {}) {
       const sound = p === 'comp2' ? rec.opts.second?.compSound : rec.opts.compSound, inst = e.inst || 'piano', s = sound && globalThis.BandSounds.family(sound) === inst && SOUNDS.chords.includes(sound) ? sound : inst;
       const ms = [...(e.midis || [])].sort((a, b) => a - b); if (e.strum === 'up') ms.reverse(); const spread = rnd() * .01 * loose;
       ms.forEach((note, i) => put({ s: 'band_' + s, note, ...(e.mute ? { palm: true } : {}), feel: { ...feel, nth: ms.length > 1 ? i / (ms.length - 1) : 0, roll: spread, ...(e.strum && loose ? { strum: e.strum } : {}) } }));
+    }
+    for (const e of rec?.parts.ctl || []) { // the organist's foot and the switch of the speaker: no notes, but they go where the organ's notes go
+      const start = Fraction(c).add(Fraction(Math.round(e.pos * 6720)).div(6720 * beats)), whole = new TimeSpan(start, start.add(Fraction(1, 4 * beats))); out.push(new Hap(whole, whole, { control: 'organ', ctl: e.ctl, to: e.value, glide: (e.glide || 0) / beats, part: e.sound === rec.opts.compSound ? 'chords' : 'chords2' }));
     }
     if (made.size > 600) made.clear(); made.set(key, out); return out;
   };

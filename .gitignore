@@ -1,7 +1,8 @@
 node_modules/
 dist/
 out/
-sounds/
+/sounds/
+engines/sounds/samples/
 third-party/
 engines/band-full/
 .cloudflare/

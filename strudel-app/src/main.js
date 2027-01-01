@@ -25,6 +25,7 @@ import { createSounds } from './browser.js';
 import { createExplore } from './explore.js';
 import { place } from './place.js';
 import { registerShapes } from './shapes.js';
+import * as ampTools from './amps.js';
 import { createSplits } from './split.js';
 import { vimKeys } from './vim.js';
 import { createHelp, helping } from './help.js';
@@ -250,4 +251,4 @@ mirror.prebaked.then(() => {
   if (parent !== window) parent.postMessage({ type: 'ready' }, '*'); // says nothing but "ready", so any page may hear it
 }, (e) => say('The sounds did not load: ' + e.message, true));
 
-window.StrudelMusic = { help, reference, band: bandTools, ambient: { ...ambientTools, engine: ambientEngine, ...expandTools }, mirror, play, stop, link, explore, hear, place, rigList, grooveNames, webaudio, view, sounds, PEDALS, vimSwitch, midi: core.noteToMidi }; // for the tests
+window.StrudelMusic = { amps: ampTools, help, reference, band: bandTools, ambient: { ...ambientTools, engine: ambientEngine, ...expandTools }, mirror, play, stop, link, explore, hear, place, rigList, grooveNames, webaudio, view, sounds, PEDALS, vimSwitch, midi: core.noteToMidi }; // for the tests

@@ -7,6 +7,7 @@ License: AGPL-3.0-or-later (`LICENSE`), except files that say otherwise. The por
 ## Not in this repository
 - `engines/band-full`: the whole Backing Track band, with rhythms from books and lines from records. `engines/band`, which is here and online, is made from it by `scripts/public-band.cjs`: the same players and styles, with patterns of their own where those were. On a computer that has `band-full`, `serve.mjs` uses it.
 - `sounds/`, `third-party/`: fetched by the scripts below.
+- `engines/sounds/samples/`: the recordings our own instruments play (guitars, drums). The code that plays them, `engines/sounds/*.js`, is here.
 
 ## Publishing
 `node scripts/publish.mjs` writes `out/` (only sounds with a clear license), then `cf deploy ./out`. Test that copy with `ONLINE=1 node tests/app.cdp.mjs sound` (or another part). After a change to the pedals, the band, the ambient presets or the help texts, run `node scripts/reference-page.mjs` as its header says: it writes the reference page. After a change to Strudel's own reference, run `node scripts/online-without.mjs` as its header says.
@@ -48,7 +49,10 @@ cd website && STRUDEL_SITE=http://localhost:8603/ corepack pnpm run build
 - Lessons (`strudel-app/src/lesson.js`): the app at `/?lesson=1`, framed by the site's Composing in Code pages. Fewer controls, mistakes in plain words (also silent ones: a wrong sound or scale), a map of the whole piece when the code has `mask` or `arrange`, and Record (so many bars, then a WAV). Only in this mode the student's code is sent to the page around the app, which keeps it. While the app runs on localhost, a lesson page on any localhost port may frame it. Test: `node tests/lessons/composing-in-code.cdp.js` in the site's folder.
 - Band (`strudel-app/src/band.js`, options in its header, everything by name in the app under Band): `band('Dm7 | G7 | C^7', { style: 'bossa' })`, or `band(tune)` for the chord symbols of an `abc` tune; `.part('bass')` picks players. The notes are made by the site's Backing Track code (`node scripts/get-band.cjs` copies it and the recordings into `engines/band-full` and `engines/soundfont`, and makes `engines/band`). Tests: the app test's parts `band` and `styles` (every style, note for note against the site's own player).
   - Not copied, and refused by the script: Essential Grooves (Sher Music) and Yamaha patterns, the recorded walking lines (`walkrec`) and pianists' rhythms (`comprec`, CC BY-NC).
-  - Left out: the organ (its rotary speaker needs work here), tunes that change meter.
+  - Left out: tunes that change meter.
+  - Any player on any sound: `b.part('bass').s("sawtooth")` keeps its swing; `bassOn: 'ebass'` is the electric bass.
+- Amps (`strudel-app/src/amps.js`, how to write them in its header; names and knobs in the app under Explore, Amps, and on the reference page): `.amp("tweed", { drive: .7 })` for any sound, `.amp({ drive: .8 })` for the amp a sound has, `.amp("none")`. `.amp(.5)` is still Strudel's loudness. `bass` and `rotary` are our own; nobody has judged them, or the levels (`FEED`), by ear.
+- Organ (same file): `.s("hammond")`, or `on: 'hammond'` in the band, with `.drawbars("888000000")`, `.leslie("<slow fast>")`, `.swell(.7)`, `.percussion("3rd")`, `.keyclick(.5)`. The band's organist works the pedal and the speaker until the code does. `.leslie(number)` is still Strudel's. Tests: the app test's part `amps`.
 - Ambient Generator (`strudel-app/src/ambient.js`, how to write it in its header): `ambient()` for the default, Gentle storm, `ambient('Night', { drone: "<.1 .5>", over: 4 })`, or a program: `ambient((a) => { a.go('Airport', { hold: '2:00' }); for (...) a.change({ verb: v, over: 20, hold: 30 }) }, { loop: true })`. It is the site's own generator in a frame, on the app's audio; `node scripts/get-ambient.mjs` copies it from the site again after a change there. Its piano, electric piano and flute are MusyngKite samples (CC BY-SA 3.0). Tests: the app test's parts `ambient` and `program`.
 - Expand and Shorten (`strudel-app/src/expand.js`), under the code: `ambient('Gentle storm')`, or the `a.go('Night')` the cursor is in, with every setting in use written out under headings that fold, each with its name and range. Silent parts get only their level; raise it and expand again. Shorten leaves what differs from the preset. Test: the app test's part `expand`.
 - Notes of a scale counted from 1 (`strudel-app/src/deg.js`, rules in its header): `deg("1 3 5 3").scale("A4:minor")` is `n("0 2 4 2")`; `8`, `#13`, `b3`, and `-7` for note 7 of the octave below. `n()` stays as in Strudel. `scale()` is Strudel's with a layer around it: look at it again after an update of `@strudel/tonal`. `node tests/deg.test.mjs`.
@@ -65,8 +69,8 @@ cd website && STRUDEL_SITE=http://localhost:8603/ corepack pnpm run build
 | `third-party/strudel/` | Strudel's source and its built site, patched by `scripts/patch-strudel-site.py` | AGPL-3.0-or-later |
 | `host-demo/` | what a password page would do: a made-up groove sent by message | ours, no Strudel code |
 
-`engines/sounds/sounds.js` differs from the music site's copy in three places: `BAND_SAMPLES` (where the samples are), `spec.raw` (a note without its amp)
-and `bank.amp(name, dest)` (the amp alone). The other engine files are plain copies.
+`engines/sounds/sounds.js` differs from the music site's copy in four places: `BAND_SAMPLES` (where the samples are), `spec.raw` (a note without its amp; with `spec.strip`, whose
+drawbars an organ note has), `bank.amp(name, dest)` (the amp alone) and `bank.tune(name, dest, chain)` (one amp with numbers of its own). The other engine files are plain copies.
 
 ## In the code
 ```js

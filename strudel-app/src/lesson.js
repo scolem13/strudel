@@ -40,7 +40,7 @@ export function explain(message, code) {
   if ((m = /\((\d+):\d+\)/.exec(message) || /at line (\d+)/.exec(message))) return `Line ${m[1]} cannot be read. Look for a missing comma, dot or bracket, or press Undo (Ctrl or Cmd and Z).`;
   return message;
 }
-const TAUGHT = 'gain lpf hpf room roomsize delay pan transpose add mul rev slow fast struct degradeBy lastOf mask scale note part sometimes'.split(' ');
+const TAUGHT = 'gain amp lpf hpf room roomsize delay pan transpose add mul rev slow fast struct degradeBy lastOf mask scale note part sometimes'.split(' ');
 const sounds = () => Object.keys(soundMap.get()), names = () => { const out = []; for (const k in Pattern.prototype) out.push(k); return [...new Set([...out, ...Object.getOwnPropertyNames(Pattern.prototype)])].filter((k) => /^[a-z]\w+$/.test(k)); };
 // what runs without an error and is still silent
 export function silent(pattern, code) {
