@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // help.js: the help window above the grid, which follows the cursor, and the suggestions that open at the cursor while typing.
 //   In the list: Ctrl+n and Ctrl+p or the arrows move, Enter or Tab takes one, Esc closes it. Ctrl+Space, Alt+/ or, with vim keys, Ctrl+n while typing opens it.
+//   With vim keys n in normal mode opens it too, behind the letter the cursor is on, and goes on in insert mode (so n no longer repeats a search; N still does).
 //   While it is open the window shows the choice under the bar, so the list can be read through.
 // What they say comes from knows.js.
 import { acceptCompletion, autocompletion, closeCompletion, completionStatus, moveCompletionSelection, selectedCompletion, startCompletion } from '@codemirror/autocomplete';
 import { Prec } from '@codemirror/state';
 import { EditorView, tooltips } from '@codemirror/view';
-import { getCM } from '@replit/codemirror-vim';
+import { getCM, Vim } from '@replit/codemirror-vim';
 import { locate } from './context.js';
 import { about, choices } from './knows.js';
 
@@ -39,6 +40,10 @@ function source(ctx) {
 function keys(view, e) { // before vim sees them
   if (e.isComposing) return false; const open = completionStatus(view.state) === 'active', ctrl = e.ctrlKey && !e.metaKey && !e.altKey, vim = vimOf(view), typing = !vim || vim.insertMode;
   if ((ctrl && e.code === 'Space') || (e.altKey && !e.ctrlKey && e.code === 'Slash')) return typing && (startCompletion(view) || true);
+  if (e.key === 'n' && vim && !vim.insertMode && !vim.visualMode && !ctrl && !e.metaKey && !e.altKey && !vim.inputState.keyBuffer?.length && !vim.inputState.operator) { // not the n of fn, rn or dn
+    const { state } = view, head = state.selection.main.head; if (!choices(locate(state.doc.toString(), Math.min(head + 1, state.doc.lineAt(head).to)))?.list.length) return true; // nothing goes here: stay in normal mode
+    Vim.handleKey(getCM(view), 'a', 'user'); return startCompletion(view) || true;
+  }
   if (!open) return !!(vim?.insertMode && ctrl && e.key === 'n') && (startCompletion(view) || true);
   if ((ctrl && e.key === 'n') || e.key === 'ArrowDown') return moveCompletionSelection(true)(view) || true; if ((ctrl && e.key === 'p') || e.key === 'ArrowUp') return moveCompletionSelection(false)(view) || true;
   if ((e.key === 'Enter' || e.key === 'Tab') && !e.shiftKey && !ctrl && !e.metaKey && !e.altKey) {
