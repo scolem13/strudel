@@ -18,7 +18,7 @@ function past(code, i) { // i is at an opening bracket: the place after its part
 }
 function chainEnd(code, i) { for (;;) { const m = /^\s*\.\s*\w+/.exec(code.slice(i)); if (!m || /\n\s*\n/.test(m[0])) return i; i += m[0].length; if (code[i] === '(') i = past(code, i); } }
 export function paragraph(code, at) { let a = code.lastIndexOf('\n\n', Math.max(0, at - 1)); a = a < 0 ? 0 : a + 2; let b = code.indexOf('\n\n', at); return [a, b < 0 ? code.length : b]; }
-const TUNE = /\b(s|n|note|sound|band|stack|seq|cat|arrange|groove|freq|chord|abc)\s*[(`]|^\s*["']/;
+const TUNE = /\b(s|n|deg|note|sound|band|stack|seq|cat|arrange|groove|freq|chord|abc)\s*[(`]|^\s*["']/;
 
 export function place(code, cursor, text, at, layer) {
   const { open, quote, comment } = scan(code, cursor), [a, b] = paragraph(code, cursor), here = code.slice(a, b);

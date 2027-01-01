@@ -23,6 +23,7 @@ const OWN = {
   'practice.countIn': ['p.countIn(bars)', 'Bars of clicks, in the tempo of what comes next.'],
   'practice.break': ["p.break('1:00')", 'Time off.'],
   abc: ['abc`K:Am\\nA2 c2 e2 c2 |`', 'A melody in ABC notation. One bar is one cycle.'],
+  deg: ['deg("1 3 5 3")', 'The notes of a scale, counted from 1. Write .scale( ) after it. 8 is home an octave up, and it goes on: 13, 15. b3 is a half step lower, #4 a half step higher. A minus means the octave below: -7 is the next note down from 1. Strudel\'s own n("0 2 4 2") is the same notes counted from 0.'],
   groove: ['groove("name", "part")', 'A groove sent in by the page around the app. Without a part, all of it.'],
   part: ['.part("bass drums")', 'Only these players of the band or of a groove.'],
   band: ["band('Dm7 | G7 | C', { style: 'bossa' })", hasBand() ? 'The Backing Track band plays these chords. Bars stand between |, and the chords in a bar share it equally.' : 'The band is not in this copy of the app.'],
@@ -70,7 +71,7 @@ function functionDoc(fn, outer = []) {
   return { name: fn, form: own?.[0] || (p.length ? `${chained ? '.' : ''}${fn}(${p.map((x) => x[0]).join(', ')})` : r?.c || plain[0]?.code || fn), text: own?.[1] || (ours || !r ? (ours || plain[0]).about + '.' : r.d), more: !own && ours ? r?.d || '' : '',
     facts: own ? [] : p.filter((x) => x[1]).map((x) => [x[0], x[1], '', false]), ideas, example: own ? '' : r?.x[0] || '', aka: r && !own ? [r.n, ...r.a.split(/,\s*/)].filter((x) => x && x !== fn).join(', ') : '' };
 }
-const PAGE = { ambient: 'ambient', practice: 'practice', band: 'band', abc: 'abc', part: 'band' }; // function -> its place on the reference page
+const PAGE = { ambient: 'ambient', practice: 'practice', band: 'band', abc: 'abc', part: 'band', deg: 'deg' }; // function -> its place on the reference page
 export function about(at) { const d = find(at); if (d && !d.ref && at.fn) { const r = PAGE[methodOf(at.fn, (at.outer || []).slice(0, -1)).split('.')[0]]; if (r) d.ref = r; } return d; }
 function find(at) {
   if (!at || at.kind === 'comment') return null;
@@ -88,7 +89,7 @@ function find(at) {
   if (at.kind === 'string' && !/^(ambient|band|abc)/.test(id)) {
     if (/^(s|sound)$/.test(id)) { const x = sounds.get(at.word.toLowerCase()) || [...sounds.values()].find((y) => at.word && y.name.toLowerCase().endsWith('_' + at.word.toLowerCase())); if (x) return { name: x.name, form: `s("${x.name}")`, text: soundLine(x) + '.', hear: x }; }
     const sign = !at.word && at.char && MINI.get(SIGN[at.char]); if (sign) return { name: sign.code.trim() + '  ' + sign.name, form: sign.hear, text: sign.about + '.', hear: sign };
-    if (id === 'scale') { const d = functionDoc('scale'); return { ...d, name: 'scale ' + at.all.text, text: 'Numbers become the notes of this scale: 0 is the first note. Write the home note, a colon and the scale; in a name of two words, a colon takes the place of the space.', more: '' }; }
+    if (id === 'scale') { const d = functionDoc('scale'); return { ...d, name: 'scale ' + at.all.text, text: 'Numbers become the notes of this scale. In deg( ) the first note is 1, in n( ) it is 0. Write the home note, a colon and the scale; in a name of two words, a colon takes the place of the space.', more: '' }; }
   }
   return functionDoc(at.fn, at.outer.slice(0, -1));
 }
@@ -96,7 +97,7 @@ function find(at) {
 // ---- what could be written here
 const NAMES = (() => { // every function: ours first, then Strudel's
   const out = new Map(), put = (v, detail, chain, ours) => { if (!out.has(v)) out.set(v, { v, detail, chain, ours, fn: true }); };
-  for (const k of ['pedal', 'part']) put(k, k === 'pedal' ? 'Sends the sound through a pedal' : 'Only some players', true, true); for (const [k, d] of [['ambient', 'The Ambient Generator'], ['practice', 'A practice session'], ['band', 'The Backing Track band'], ['abc', 'A melody in ABC'], ['groove', 'A groove by its name']]) if (k !== 'band' || hasBand()) put(k, d, false, true);
+  for (const k of ['pedal', 'part']) put(k, k === 'pedal' ? 'Sends the sound through a pedal' : 'Only some players', true, true); for (const [k, d] of [['ambient', 'The Ambient Generator'], ['practice', 'A practice session'], ['band', 'The Backing Track band'], ['abc', 'A melody in ABC'], ['deg', 'Notes of a scale, counted from 1'], ['groove', 'A groove by its name']]) if (k !== 'band' || hasBand()) put(k, d, false, true);
   for (const [k, l] of PLAIN) put(k, l[0].about, l[0].code[0] === '.', true); for (const r of REFERENCE) { put(r.n, r.d, !!r.c, false); for (const a of r.a.split(/,\s*/)) if (/^\w+$/.test(a)) put(a, 'The same as ' + r.n, !!r.c, false); }
   return [...out.values()];
 })();

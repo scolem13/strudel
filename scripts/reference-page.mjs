@@ -45,6 +45,11 @@ ${ex(tryBand("{ style: 'swing', bass: 'two', drums: 'brushswing', on: 'rhodes' }
 <h3>Parts</h3>${Object.entries(TITLES).map(bandList).join('\n')}</section>`;
 
 // ---- tunes, practice, ambient
+const deg = `<section id="deg"><h2>Notes of a scale, counted from 1</h2>${F('deg')}
+${ex('setcpm(100/4)\ndeg("<[1 3 5 ~] [4 5 3 ~] [1 3 5 ~] [3 2 1 -7]>").scale("A4:minor").s("piano")', 'The numbers are notes of the scale. <code>-7</code> is the next note down from 1.')}
+${ex('setcpm(100/4)\ndeg("1 b3 #4 5 b7 8 9 #13").scale("C4:major").s("piano")', 'Flats and sharps change the note that the scale has. In a minor scale the 3rd is low already, so it is <code>3</code> there.')}
+${ex('setcpm(100/4)\ndeg("1 3 5 3").add(n("<0 1 2 3>")).scale("A4:minor").s("piano")', 'Moving up the scale. In <code>add</code> the number says how many steps to move, so 0 means no change.')}
+<p>In a scale of five notes, 6 is the octave. For a run or for chance, add 1: <code>deg(run(8).add(1))</code>, <code>deg(irand(8).add(1))</code>.</p></section>`;
 const abc = `<section id="abc"><h2>Tunes in ABC</h2>${F('abc')}
 ${ex("const tune = abc`K:Am\nA2 c2 e2 c2 | d2 B2 c4 | A2 c2 e2 a2 | g2 e2 a4 |`\nsetcpm(100/4)\ntune.s(\"piano\")", 'The first lines may be headers, such as <code>M:3/4</code> for the meter, <code>L:1/8</code> for the note length and <code>K:G</code> for the key. Without them it is 4/4, eighth notes and C.')}
 ${ex("const tune = abc`K:G\n\"G\"G2 BG d2 BG | \"D7\"A2 FA D4 | \"G\"G2 BG d2 BG | \"D7\"A2 F2 \"G\"G4 |`\nsetcpm(100/4)\nstack(\n  tune.s(\"piano\"),\n  tune.chords().voicing().s(\"piano\").gain(.5),\n  tune.chords().rootNotes(2).s(\"sawtooth\").lpf(300)\n)", 'The chord symbols as chords, and their roots as a bass.')}
@@ -63,7 +68,7 @@ ${['go', 'change', 'wait'].map((k) => F('ambient.' + k)).join('')}
 const keys = `<section id="keys"><h2>Keys</h2>${table(['Key', 'What it does'], [['Ctrl+Enter', 'Play'], ['Ctrl+.', 'Stop'], ['Alt+/, Ctrl+Space', 'Opens the suggestions'], ['n', 'Opens the suggestions, in normal mode (with Vim keys)'], ['Ctrl+n', 'Opens the suggestions, in insert mode (with Vim keys)'], ['Ctrl+n, Ctrl+p', 'Move in the suggestions'], ['Enter, Tab', 'Take one'], ['Esc', 'Closes the suggestions']])}
 <h3>With Vim keys on</h3>${table(['Key', 'What it does'], [['Space Space', 'Plays, or updates what is playing'], ['Space p', 'Plays'], ['Space s', 'Stops'], ['Space u', 'Updates what is playing. When nothing plays, it only checks the code'], ['jk', 'Leaves insert mode or a selection'], ['vv', 'Selects the line'], ['gcc', 'Switches the line off or on. 3gcc: three lines'], ['gc', 'Switches the selected lines off or on'], [':w, :q', 'Play and stop']])}</section>`;
 
-const SECTIONS = [['pedals', 'Pedals'], ['band', 'Band'], ['abc', 'Tunes in ABC'], ['practice', 'Practice sessions'], ['ambient', 'Ambient Generator'], ['keys', 'Keys']];
+const SECTIONS = [['pedals', 'Pedals'], ['band', 'Band'], ['deg', 'Notes of a scale'], ['abc', 'Tunes in ABC'], ['practice', 'Practice sessions'], ['ambient', 'Ambient Generator'], ['keys', 'Keys']];
 const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Reference: Strudel with pedals</title><link rel="icon" href="data:,">
 <!-- written by scripts/reference-page.mjs: do not edit by hand -->
@@ -79,7 +84,7 @@ code{color:#c3e88d;font-size:.88em;overflow-wrap:anywhere}#bar{position:sticky;t
 <p><a href="/">Back to the editor</a></p>
 <div id="bar"><input id="find" type="search" placeholder="Find a pedal, a knob, a style..." aria-label="Find on this page"><nav aria-label="Sections">${SECTIONS.map(([id, t]) => `<a href="#${id}">${t}</a>`).join('')}</nav></div>
 <p id="none" role="status" hidden>Nothing here has all of these words.</p>
-<main>${[pedals, band, abc, practice, ambient, keys].join('\n')}</main>
+<main>${[pedals, band, deg, abc, practice, ambient, keys].join('\n')}</main>
 <script>
 const find = document.getElementById('find'), none = document.getElementById('none'), all = [...document.querySelectorAll('[data-find]')], texts = new Map(all.map((e) => [e, e.textContent.toLowerCase()])), rest = [...document.querySelectorAll('.ex, section > p, section > h3, main .wide')].filter((e) => !e.closest('details')), was = new Map();
 function filter() {

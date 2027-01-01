@@ -17,7 +17,7 @@ const short = (s, n = 90) => (!s ? '' : s.length > n ? s.slice(0, n).replace(/\s
 const vimOf = (view) => getCM(view)?.state.vim;
 
 // ---- what a choice writes, and where the cursor goes: .pedal("|"), { mix: | }, { model: '|' }
-const ASKS = /^(pedal|s|sound|bank|scale|vowel|ambient|groove|part|note|n|chord|struct|mask)$/; // these begin with something in quotation marks
+const ASKS = /^(pedal|s|sound|bank|scale|vowel|ambient|groove|part|note|n|deg|chord|struct|mask)$/; // these begin with something in quotation marks
 function write(x, called) {
   if (x.fn && !called) { const q = /^ambient$/.test(x.v) ? "''" : ASKS.test(x.v) ? '""' : ''; return x.v === 'abc' ? ['abc``', 4] : [`${x.v}(${q})`, x.v.length + 1 + (q ? 1 : 0)]; }
   if (x.key && !called) return [`${x.v}: ${x.quoted ? (x.v === 'press' ? '""' : "''") : ''}`, x.v.length + 2 + (x.quoted ? 1 : 0)];

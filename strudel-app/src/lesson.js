@@ -36,7 +36,7 @@ export function explain(message, code) {
     m = /^([a-zA-Z]\w*)\s+\w+\(/.exec(text); if (m && !/^(const|let|var|return|await)$/.test(m[1])) return `Line ${lineOf(code, from)}: put a colon after the name of the layer: ${m[1]}:`;
   }
   if ((m = /\.?(\w+) is not a function/.exec(message))) return `There is no .${m[1]}( ).${meant(near(m[1], TAUGHT) ?? near(m[1], names()))}`;
-  if ((m = /^(\w+) is not defined/.exec(message))) return sounds().includes(m[1].toLowerCase()) ? `Put ${m[1]} in quotation marks: "${m[1]}"` : `"${m[1]}" is not a word the editor knows. Capital letters matter.${meant(near(m[1], ['s', 'n', 'note', 'band', 'arrange', 'setcpm', 'stack']))}`;
+  if ((m = /^(\w+) is not defined/.exec(message))) return sounds().includes(m[1].toLowerCase()) ? `Put ${m[1]} in quotation marks: "${m[1]}"` : `"${m[1]}" is not a word the editor knows. Capital letters matter.${meant(near(m[1], ['s', 'n', 'deg', 'note', 'band', 'arrange', 'setcpm', 'stack']))}`;
   if ((m = /\((\d+):\d+\)/.exec(message) || /at line (\d+)/.exec(message))) return `Line ${m[1]} cannot be read. Look for a missing comma, dot or bracket, or press Undo (Ctrl or Cmd and Z).`;
   return message;
 }
@@ -47,6 +47,7 @@ export function silent(pattern, code) {
   const haps = isPattern(pattern) ? pattern.queryArc(0, 64).filter((h) => h.hasOnset() && h.value && typeof h.value === 'object') : [], known = new Set(sounds());
   for (const h of haps) { const s = h.value.s; if (typeof s === 'string' && !known.has(s.toLowerCase()) && !/^[~\-_]$/.test(s)) return `There is no sound called "${s}".${meant(near(s, known))}`; const n = h.value.note; if (typeof n === 'string' && !/^[a-g][#bsf]*-?\d*$/i.test(n) && isNaN(n)) return `"${n}" is not a note. Notes go from a to g, with a number for how high: c4`; }
   const scale = [...code.matchAll(/\.scale\("([^"<\[]*)"\)/g)].find((x) => !/^[A-Ga-g][#b]?\d?(:[a-z0-9]+)+$/.test(x[1])); if (scale) return `"${scale[1]}" is not a scale. Write the home note, a colon and the kind: A4:minor`;
+  if (/\bdeg\(/.test(code) && !/\.(scale|voicing)\(/.test(code)) return 'deg( ) needs a scale after it, such as .scale("A4:minor")';
   const heard = new Set(haps.map((h) => h.value.layer)), empty = layersIn(code).find((n) => !heard.has(n)); if (empty) return `${empty} has no notes. Check the words inside its quotation marks${/\.scale\(/.test(code) ? ', and the name of its scale' : ''}.`;
   return null;
 }

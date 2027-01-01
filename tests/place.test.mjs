@@ -23,5 +23,6 @@ t("chords: band('Am | F', { style: 'bossa' })".replace('Am |', 'Am ¦'), "bass: 
 t("chords: band('Am', { style: 'bossa', bass: 'walk' })|", "bass: 'two'", 'option', "chords: band('Am', { style: 'bossa', bass: 'two' })");
 t("chords: band('Am')|", "style: 'rock'", 'option', "chords: band('Am', { style: 'rock' })");
 t('drums: s("bd")|', "style: 'rock'", 'option', "drums: s(\"bd\")\n\nchords: band('Am', { style: 'rock' })\n", "chords: band('Am', { style: 'rock' })");
+t('melody: deg("1 3").scale("A4:minor").s("piano")|', '.add(n(2))', 'number', 'melody: deg("1 3").add(n(2)).scale("A4:minor").s("piano")');
 t('melody: n("0 2").scale("A4:minor").s("piano")|', '.add(n(2))', 'number', 'melody: n("0 2").add(n(2)).scale("A4:minor").s("piano")');
 console.log(bad ? bad + ' FAILED' : 'all ok'); process.exit(bad ? 1 : 0);

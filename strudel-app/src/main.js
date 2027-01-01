@@ -13,6 +13,7 @@ import { addGroove, groove, grooveInfo, grooveNames } from './grooves.js';
 import { rename, swap, unpackIn, usesOf, write } from './unpack.js';
 import { createView } from './view.js';
 import { abc, meterRead } from './abc.js';
+import { deg, scale } from './deg.js';
 import * as ambientTools from './ambient.js';
 import * as expandTools from './expand.js';
 import { ambient, createAmbientPanel, engine as ambientEngine, loadAmbient, made as ambientMade } from './ambient.js';
@@ -62,7 +63,7 @@ let lacking = []; // sets of sounds that could not be had; 8: all of them
 const sayReady = () => (lacking.length > 7 ? say("Strudel's sounds are not being served. Stop the server (Ctrl+C) and start it again: node serve.mjs", true)
   : say(lacking.length ? 'Ready, without these sounds: ' + lacking.join(', ') : 'Ready'));
 async function prebake() {
-  await core.evalScope(core, mini, tonal, draw, webaudio, cm, { groove, abc, practice, ambient, band });
+  await core.evalScope(core, mini, tonal, draw, webaudio, cm, { groove, abc, practice, ambient, band, deg, scale });
   webaudio.registerSynthSounds();
   const [missing] = await Promise.all([loadLibrary(), loadSounds(), loadPedals(), LESSON ? null : loadAmbient($('ambient')).catch((e) => console.error(e))]);
   lacking = missing;
