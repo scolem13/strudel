@@ -26,6 +26,8 @@ import { place } from './place.js';
 import { registerShapes } from './shapes.js';
 import { createSplits } from './split.js';
 import { vimKeys } from './vim.js';
+import { createHelp, helping } from './help.js';
+import { knowSounds } from './knows.js';
 import { StateEffect } from '@codemirror/state';
 import { folding } from './fold.mjs';
 import { mayFrame } from './config.js';
@@ -66,7 +68,7 @@ async function prebake() {
   lacking = missing;
   await loadSounds.register(); // ours last, so that our kick is our kick
   registerShapes(); registerBand(); tempoNow.get = () => mirror.repl.scheduler.cps;
-  explore.sounds(sounds.fill());
+  explore.sounds(sounds.fill()); knowSounds(explore.items);
   setTimeout(() => loadBand().catch((e) => console.error(e)), 300); // in the background: the first band() need not wait
 }
 
@@ -111,6 +113,9 @@ const explore = createExplore({ box: $('explore'), onPick: put1, onHear: hear, o
 createAmbientPanel({ box: $('ambient'), now: $('ambient-now'), onPick: (text) => { mirror.insertCode(text, mirror.getCursorLocation()); mirror.editor.focus(); }, onEnd: () => { if (started()) mirror.stop(); } });
 if (!LESSON) mirror.prebaked.then(() => { if (!ambientTools.ambientInfo().w) return; const moved = expandTools.createExpandBar({ box: $('ambient-bar'), view: mirror.editor, say, started: () => started() && !trial }); mirror.editor.dispatch({ effects: StateEffect.appendConfig.of(EditorView.updateListener.of((u) => { if (u.docChanged || u.selectionSet) moved(); })) }); });
 const vimSwitch = vimKeys({ mirror, box: $('vim'), mode: $('vim-mode'), does: { play: () => play(), stop: () => stop(), update: () => update() } });
+
+let help = null; // not in a lesson, where the editor is a small one beside the text
+if (!LESSON) { help = createHelp({ box: $('help'), view: mirror.editor, toggle: $('suggest'), onHear: (x) => hear(x) }); mirror.editor.dispatch({ effects: StateEffect.appendConfig.of(helping(() => help)) }); mirror.prebaked.then(() => help.draw()); }
 
 const view = createView({
   box: $('view'), getPattern: shownPattern, now: () => mirror.repl.scheduler.now(),
@@ -236,7 +241,7 @@ if (LESSON) {
   };
 }
 
-createSplits({ main: document.querySelector('main'), editor: $('editor'), col: $('split-col'), row: $('split-row'), lesson: LESSON, onDone: () => view.draw() });
+createSplits({ main: document.querySelector('main'), editor: $('editor'), col: $('split-col'), row: $('split-row'), help: $('help'), helpRow: $('split-help'), lesson: LESSON, onDone: () => view.draw() });
 if (LESSON) { if (!localStorage.getItem('explore')) $('explore').open = false; new ResizeObserver(([e]) => document.documentElement.style.setProperty('--head', Math.ceil(e.target.offsetHeight) + 'px')).observe(document.querySelector('header')); }
 say('Loading the sounds…');
 mirror.prebaked.then(() => {
@@ -244,4 +249,4 @@ mirror.prebaked.then(() => {
   if (parent !== window) parent.postMessage({ type: 'ready' }, '*'); // says nothing but "ready", so any page may hear it
 }, (e) => say('The sounds did not load: ' + e.message, true));
 
-window.StrudelMusic = { band: bandTools, ambient: { ...ambientTools, engine: ambientEngine, ...expandTools }, mirror, play, stop, link, explore, hear, place, rigList, grooveNames, webaudio, view, sounds, PEDALS, vimSwitch, midi: core.noteToMidi }; // for the tests
+window.StrudelMusic = { help, band: bandTools, ambient: { ...ambientTools, engine: ambientEngine, ...expandTools }, mirror, play, stop, link, explore, hear, place, rigList, grooveNames, webaudio, view, sounds, PEDALS, vimSwitch, midi: core.noteToMidi }; // for the tests

@@ -49,13 +49,18 @@
   #split-row:is(:hover, :focus-visible, .on)::after { top: 3px; height: 3px; background: #7fd6ca; } #split-col:is(:hover, :focus-visible, .on)::after { left: 3px; width: 3px; background: #7fd6ca; } .split:focus { outline: none; } @media (max-width: 799.98px) { #split-col { display: none; } }
   #editor.sized, .lesson #editor.sized { height: var(--code); min-height: 5rem; max-height: max(5rem, calc(100vh - var(--head, 56px) - 3rem)); } #editor.sized .cm-editor { min-height: 100%; } #explore { border-top: 0; }
   .v-table { min-width: 0; margin-bottom: .4rem; } .v-held { position: absolute; z-index: 1; top: 2px; bottom: 2px; box-sizing: border-box; border: 1px solid #1c1f24; border-left: 0; border-radius: 0 3px 3px 0; background: #e2b866; opacity: .7; }
+  #help-box { position: sticky; top: 0; z-index: 3; background: #1c1f24; } #help { box-sizing: border-box; height: var(--help, 10.5rem); overflow: auto; padding: .4rem .8rem; background: #23272e; font-size: 13.5px; line-height: 1.45; } #help p { margin: 0 0 .3rem; } #help:focus-visible { outline: 2px solid #7fd6ca; outline-offset: -2px; } .lesson #help-box { display: none; }
+  .h-top { display: flex; flex-wrap: wrap; gap: 0 .8rem; align-items: baseline; } .h-top strong { color: #7fd6ca; font-size: 15px; } .h-top code, #help pre { color: #c3e88d; font-size: 12.5px; overflow-wrap: anywhere; } #help pre { margin: 0 0 .3rem; white-space: pre-wrap; } .h-dim { color: #aab0b8; }
+  .h-chips { display: flex; flex-wrap: wrap; gap: .25rem .3rem; align-items: baseline; } .h-chip { font-size: 12.5px; padding: 0 .5rem; border: 1px solid #4a505a; border-radius: 999px; background: #2b3038; color: inherit; text-align: left; } .h-chip[aria-current] { background: #1d7a6d; border-color: #1d7a6d; }
+  .h-facts { border-collapse: collapse; font-size: 12.5px; } .h-facts td { padding: 0 .9rem 0 0; vertical-align: top; } .h-facts td:first-child { color: #c3e88d; white-space: nowrap; } .h-here td { background: #1d5f57; } #split-help { height: 9px; cursor: row-resize; } #split-help::after { left: 0; right: 0; top: 4px; height: 1px; } #split-help:is(:hover, :focus-visible, .on)::after { top: 3px; height: 3px; background: #7fd6ca; }
   footer { padding: .6rem .8rem; font-size: 13px; color: #aab0b8; } a { color: #7fd6ca; }
 </style>
 </head>
 <body>
 <header>
   <button id="play" disabled>Play</button><button id="stop">Stop</button><button id="share">Copy link</button>
-  <label title="Space Space plays or updates, Space p plays, Space s stops, Space u updates, jk leaves insert mode, gcc switches a line off. :w and :q also play and stop."><input type="checkbox" id="vim"> Vim keys</label><code id="vim-mode"></code>
+  <label title="Space Space plays or updates, Space p plays, Space s stops, Space u updates, jk leaves insert mode or a selection, vv selects the line, gcc switches a line off. :w and :q also play and stop."><input type="checkbox" id="vim"> Vim keys</label><code id="vim-mode"></code>
+  <label title="While you type, a list opens with what can go there. Ctrl+n and Ctrl+p or the arrows move, Enter or Tab takes one, Esc closes it. Ctrl+Space opens it at any time."><input type="checkbox" id="suggest"> Suggestions</label>
   <a href="https://strudel.cc/workshop/getting-started/" target="_blank" rel="noopener">Strudel lessons</a>
   <span id="rec-box" hidden><button id="rec">Record</button> <label><input id="bars" type="number" min="1" max="200" value="16"> bars</label></span>
   <span id="msg" role="status"></span>
@@ -63,7 +68,7 @@
 <main>
   <div id="code-side"><div id="editor"></div><p id="ambient-bar" hidden></p><div id="split-row" class="split" role="separator" tabindex="0" aria-orientation="horizontal" aria-label="Height of the code"></div><p id="take" hidden><audio id="take-play" controls></audio> <a id="take-save" download="my-piece.wav">Save the recording</a></p><section id="session" aria-label="Practice session" hidden></section><section id="ambient-now" aria-label="Ambient program" hidden></section></div>
   <div id="split-col" class="split" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Width of the code"></div>
-  <aside id="see-side" aria-label="Grid and notation"><section id="map" aria-label="Map of the whole piece" hidden></section><section id="view" aria-label="What is playing"></section></aside>
+  <aside id="see-side" aria-label="Help, grid and notation"><div id="help-box"><section id="help" aria-label="Help for the code at the cursor"></section><div id="split-help" class="split" role="separator" tabindex="0" aria-orientation="horizontal" aria-label="Height of the help window"></div></div><section id="map" aria-label="Map of the whole piece" hidden></section><section id="view" aria-label="What is playing"></section></aside>
   <div id="find-side"><details id="explore" open><summary>Explore sounds, effects, rhythms and forms</summary></details><details id="ambient-box"><summary>Ambient Generator</summary><div id="ambient"></div></details></div>
 </main>
 <footer>Built with <a href="https://strudel.cc">Strudel</a> 1.4.0 (AGPL-3.0). Guitar: Geoff's Guitar DI by Geoffrey Waggott, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, shortened and leveled. Notation: <a href="https://www.abcjs.net">abcjs</a> (MIT). <a href="/credits.html">Credits for the sounds</a>. This program is free software: <a href="https://github.com/scolem13/strudel">its source code</a>.</footer>

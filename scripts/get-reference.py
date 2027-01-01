@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Strudel's own reference (third-party/strudel/doc.json, made by its jsdoc-json; AGPL like this app) made small for the Explore panel.
-python3 -I scripts/get-reference.py   writes strudel-app/src/reference.json: [{n name, d words, k kind, t type, c code to put in, a other names, x examples}]"""
+python3 -I scripts/get-reference.py   writes strudel-app/src/reference.json: [{n name, d words, k kind, t type, c code to put in, a other names, x examples, p what goes in the brackets [[name, words]]}]"""
 import html, json, os, re
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NOT = {'internals', 'external_io', 'midi', 'osc', 'motion', 'superdirt', 'visualization', 'draw', 'csound', 'dough', 'webaudio', 'codemirror'}
@@ -29,6 +29,9 @@ for x in json.load(open(os.path.join(ROOT, 'third-party/strudel/doc.json')))['do
     if not kind or not ex: continue
     seen.add(n); d = html.unescape(re.sub(r'<[^>]+>', '', x.get('description') or '')); d = re.sub(r'\s+', ' ', d).strip()
     code = next((c for c in (call(e, n) for e in ex) if c and '\n' not in c), None)
-    out.append({'n': n, 'd': d[:300], 'k': kind[1], 't': kind[2], 'c': code, 'a': x.get('synonyms_text') or '', 'x': ex[:3]})
+    if len(d) > 300: d = d[:300].rsplit('. ', 1)[0].rstrip('.') + '.' if '. ' in d[:300] else d[:300].rsplit(' ', 1)[0] + '…'  # whole sentences
+    words = lambda t: re.sub(r'\s+', ' ', html.unescape(re.sub(r'<[^>]+>', '', t or ''))).strip()
+    p = [[q['name'], words(q.get('description'))[:160]] for q in x.get('params') or [] if q.get('name') and '.' not in q['name'] and q['name'] != 'pat']
+    out.append({'n': n, 'd': d, 'k': kind[1], 't': kind[2], 'c': code, 'a': x.get('synonyms_text') or '', 'x': ex[:3], **({'p': p} if p else {})})
 json.dump(out, open(os.path.join(ROOT, 'strudel-app/src/reference.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
 print(len(out), 'entries', os.path.getsize(os.path.join(ROOT, 'strudel-app/src/reference.json')) // 1024, 'KB')

@@ -2,6 +2,7 @@
 // vim.js: vim keys in the editor, on or off, remembered in this browser. The keys are codemirror-vim's, which Strudel's editor comes with.
 //   :w runs the code, :q stops, gc switches lines off and on as comments (gcc: this line)
 //   jk leaves insert mode; Space Space plays, or updates what is playing; Space p does as well, Space s stops, Space u updates what is playing (stopped, it only checks the code)
+//   vv takes the whole line. Esc, jk or a command (y, d, c and so on) leaves the selection
 import { getCM, Vim } from '@replit/codemirror-vim';
 
 const KEY = 'strudel-music.vim', NAMES = { normal: 'NORMAL', insert: 'INSERT', visual: 'VISUAL', replace: 'REPLACE' };
@@ -11,6 +12,19 @@ export function vimKeys({ mirror, box, mode, does }) {
   Vim.map('jk', '<Esc>', 'insert'); Vim.setOption('insertModeEscKeysTimeout', 1000); // as long as vim's own timeoutlen; the j shows at once
   Vim.unmap('<Space>'); // it was a second l, and would win over the two-key commands
   for (const [key, name] of [['<Space>', 'play'], ['p', 'play'], ['s', 'stop'], ['u', 'update']]) { Vim.defineAction(name + 'Music', () => { does[name](); }); Vim.mapCommand('<Space>' + key, 'action', name + 'Music', {}, {}); }
+  // While something is selected: v again takes the whole line (from a whole line it goes back to letters, as in vim).
+  // j moves at once; a k within .3 s takes that back and leaves, so jk works here too without making j wait.
+  let j = null; const line = () => mirror.editor.state.doc.lineAt(mirror.editor.state.selection.main.head).number;
+  mirror.editor.dom.addEventListener('keydown', (e) => {
+    const cm = box.checked ? getCM(mirror.editor) : null, vim = cm?.state.vim, was = j; if (e.key === 'Shift') return; j = null;
+    if (!vim?.visualMode || vim.insertMode || e.ctrlKey || e.metaKey || e.altKey || e.isComposing || !mirror.editor.contentDOM.contains(e.target)) return;
+    if (vim.inputState.keyBuffer?.length || vim.inputState.operator) return; // the letter belongs to a command under way: fv, rj
+    if (e.key === 'j') { j = { t: e.timeStamp, line: line() }; return; }
+    if (e.key === 'v' && !vim.visualLine && !vim.visualBlock) Vim.handleKey(cm, 'V', 'user');
+    else if (e.key === 'k' && was && e.timeStamp - was.t < 300) { if (was.line !== line()) Vim.handleKey(cm, 'k', 'user'); Vim.handleKey(cm, '<Esc>', 'user'); }
+    else return;
+    e.preventDefault(); e.stopPropagation();
+  }, true);
   const show = (m) => { mode.textContent = !box.checked ? '' : (NAMES[m?.mode] || 'NORMAL') + (m?.subMode === 'linewise' ? ' LINE' : m?.subMode === 'blockwise' ? ' BLOCK' : ''); };
   function set(on) {
     box.checked = on; mirror.changeSetting('keybindings', on ? 'vim' : 'codemirror');

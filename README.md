@@ -11,6 +11,12 @@ License: AGPL-3.0-or-later (`LICENSE`), except files that say otherwise. The por
 ## Publishing
 `node scripts/publish.mjs` writes `out/` (without the band, and only sounds with a clear license), then `cf deploy ./out`. Test that copy with `ONLINE=1 node tests/app.cdp.mjs sound` (or another part). After a change to the reference, run `node scripts/online-without.mjs` as its header says.
 
+## Help while writing
+- **The help window** (top right, above the grid) follows the cursor: what a function does, a pedal's knobs with their ranges, a sound, a sign in the quotation marks. Its words come from the lists the app plays from (`src/knows.js`), so a new pedal or preset needs no more work. `src/context.js` finds out what the cursor is on. Drag the line under it to resize it.
+- **Suggestions** open at the cursor while typing: Ctrl+n and Ctrl+p or the arrows move, Enter or Tab takes one, Esc closes the list. Ctrl+Space or Alt+/ opens it at any time, and so does Ctrl+n in vim's insert mode. The tick box at the top turns them off.
+- **Vim keys**: `vv` selects the line; Esc, `jk` or a command leaves the selection.
+- Both are off in the lessons' small editor (`?lesson=1`). Tests: `node tests/context.test.mjs`, `node tests/app.cdp.mjs help`.
+
 ## Running it
 
 ```sh
