@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Strudel with pedals</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #1c1f24; color: #e8eaed; font: 15px/1.5 system-ui, sans-serif; display: flex; flex-direction: column; min-height: 100vh; }
+  header { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; padding: .6rem .8rem; }
+  button { font: inherit; padding: .35rem .9rem; border-radius: 6px; border: 1px solid #4a505a; background: #2b3038; color: inherit; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: default; }
+  #play { background: #1d7a6d; border-color: #1d7a6d; }
+  #msg { flex: 1 1 12rem; } #msg.bad { color: #ff9d8f; }
+  main { flex: 1; } #editor { font-size: 16px; min-height: 9rem; max-height: 50vh; overflow: auto; }
+  #view { padding: .5rem .8rem; border-top: 1px solid #3a4048; min-width: 0; }
+  .v-bar, .v-chips { display: flex; flex-wrap: wrap; gap: .4rem 1rem; align-items: center; } .v-bar select { font: inherit; background: #2b3038; color: inherit; border: 1px solid #4a505a; border-radius: 6px; }
+  .v-chip { background: #2b3038; border-radius: 6px; padding: .2rem .6rem; margin-top: .4rem; } .v-chip button { padding: .05rem .5rem; margin-left: .3rem; }
+  .v-note, .v-small { margin: .4rem 0; font-size: 13px; color: #aab0b8; } [hidden] { display: none !important; }
+  #ambient-bar { margin: 0; padding: .3rem .8rem; background: #2b3038; } #ambient-bar[hidden] { display: none; }
+  #ambient-now { padding: .5rem .8rem; background: #2b3038; } #ambient-now strong { color: #7fd6ca; font-size: 1.1rem; } #ambient-box { padding: .5rem .8rem; border-top: 1px solid #3a4048; } #ambient iframe { width: 100%; height: 75vh; border: 0; border-radius: 6px; margin-top: .5rem; background: #faf8f3; } #ambient table { font-size: 13px; } #ambient td, #ambient th { text-align: left; vertical-align: top; padding: .1rem .8rem .1rem 0; } #ambient > button { margin-top: .4rem; }
+  #session { padding: .5rem .8rem; background: #2b3038; } #session strong { color: #e2b866; font-size: 1.1rem; } #session progress { display: block; width: 100%; height: 6px; margin-top: .4rem; accent-color: #e2b866; } #session[hidden] { display: none; }
+  #vim-mode { min-width: 5rem; color: #e2b866; } header label { white-space: nowrap; }
+  .v-grid { overflow-x: auto; } .v-table { position: relative; min-width: calc(88px + var(--bars) * 240px); font-size: 12px; }
+  .v-row { display: flex; height: calc(var(--tall, 1) * 17px + 5px); border-bottom: 1px solid #30353d; } .v-head { color: #aab0b8; }
+  .v-name { position: sticky; left: 0; z-index: 2; flex: 0 0 88px; width: 88px; box-sizing: border-box; padding: 2px 6px 0 0; background: #1c1f24; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .v-lane { position: relative; flex: 1; background-image: linear-gradient(90deg, #6b737f 1px, transparent 1px), linear-gradient(90deg, #454c56 1px, transparent 1px), linear-gradient(90deg, #2c3138 1px, transparent 1px);
+    background-size: calc(100% / var(--bars)) 100%, calc(100% / var(--bars) / var(--beats)) 100%, calc(100% / var(--bars) / var(--subs)) 100%; }
+  .v-beat { position: absolute; padding-left: 4px; } .v-first { color: #e8eaed; font-weight: 600; }
+  .v-cell { position: absolute; z-index: 1; top: 2px; bottom: 2px; box-sizing: border-box; border: 1px solid #1c1f24; border-radius: 3px; background: #4fb3a5; }
+  .v-pitch { background: #e2b866; color: #22201b; padding: 0 3px; line-height: 17px; white-space: pre; overflow: hidden; }
+  .v-light { position: absolute; top: 0; bottom: 0; left: calc(88px + (100% - 88px) / var(--bars) * var(--at)); width: calc((100% - 88px) / var(--bars)); background: rgba(127, 214, 202, .16); pointer-events: none; }
+  .v-paper { background: #faf6ea; color: #22201b; border-radius: 6px; margin-top: .6rem; } .v-paper svg .v-lit { fill: #f6e7bb; stroke: none; }
+  .lesson #share, .lesson header > a, .lesson header > label, .lesson #vim-mode, .lesson #ambient-box { display: none; } .lesson #editor { min-height: 5rem; max-height: 40vh; } .lesson header { position: sticky; top: 0; z-index: 5; background: #1c1f24; }
+  #bars { width: 3.6rem; font: inherit; background: #2b3038; color: inherit; border: 1px solid #4a505a; border-radius: 6px; padding: .2rem .4rem; } #take, #map { margin: 0; padding: .5rem .8rem; } #take:not([hidden]) { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; } #map .l-map { min-width: 0; }
+  main { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; }
+  @media (min-width: 800px) { main { grid-template-columns: clamp(min(280px, 45%), var(--left, 55%), calc(100% - min(280px, 45%))) 9px minmax(0, 1fr); grid-template-rows: auto 1fr; } #code-side, #find-side { grid-column: 1; } #split-col { grid-column: 2; grid-row: 1 / span 2; cursor: col-resize; } #see-side { grid-column: 3; grid-row: 1 / span 2; position: sticky; top: var(--head, 0px); align-self: start; max-height: calc(100vh - var(--head, 0px)); overflow: auto; } #view { border-top: 0; } }
+  #explore, #ambient-box { padding: .5rem .8rem; border-top: 1px solid #3a4048; } #explore > summary, #ambient-box > summary { cursor: pointer; font-weight: 600; } .x-body { display: grid; gap: .5rem; padding-top: .5rem; }
+  .x-find { font: inherit; width: 100%; box-sizing: border-box; padding: .4rem .7rem; border: 1px solid #4a505a; border-radius: 8px; background: #2b3038; color: inherit; }
+  .x-pick, .x-facets { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; } .x-pick button, .x-facet > summary, .x-toggle { font-size: 13px; padding: .2rem .7rem; border: 1px solid #4a505a; border-radius: 999px; background: #2b3038; color: inherit; cursor: pointer; white-space: nowrap; }
+  .x-pick button[aria-pressed="true"] { background: #1d7a6d; border-color: #1d7a6d; } .x-n { color: #aab0b8; font-size: 11px; } [aria-pressed="true"] .x-n { color: inherit; } .x-facet { position: relative; } .x-facet > summary { list-style: none; } .x-facet > summary::-webkit-details-marker { display: none; } .x-facet > summary::after { content: " ▾"; color: #aab0b8; } .x-facet[data-active="1"] > summary { border-color: #7fd6ca; color: #7fd6ca; }
+  .x-pop { position: absolute; z-index: 20; top: 100%; left: 0; margin-top: 4px; min-width: 13rem; max-height: 16rem; overflow: auto; background: #2b3038; border: 1px solid #4a505a; border-radius: 8px; padding: .35rem; box-shadow: 0 10px 28px -8px #000; } .x-pop label { display: flex; gap: .45rem; align-items: center; padding: .2rem .4rem; font-size: 13px; border-radius: 5px; cursor: pointer; } .x-pop label:hover { background: #3a4048; } .x-c { margin-left: auto; color: #aab0b8; }
+  .x-clear { font-size: 13px; padding: .2rem .4rem; border: 0; background: none; color: #7fd6ca; } .x-count { font-size: 13px; color: #aab0b8; } .x-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr)); gap: .3rem; }
+  .x-item { grid-column: 1 / -1; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .5rem; align-items: center; border: 1px solid #3a4048; border-radius: 8px; padding: .25rem .4rem; } .x-sound { grid-column: auto; } .x-text { min-width: 0; display: flex; flex-wrap: wrap; gap: 0 .7rem; align-items: baseline; font-size: 14px; } .x-text code { color: #c3e88d; font-size: 12.5px; overflow-wrap: anywhere; } .x-about { color: #c4c9d0; }
+  .x-item button { padding: .1rem .55rem; } button.x-name { border: 0; background: none; padding: 0; font-weight: 600; text-align: left; } button.x-name:hover { text-decoration: underline; } .x-sound .x-name { overflow-wrap: anywhere; line-height: 1.25; } .x-hear[aria-pressed="true"] { background: #1d7a6d; } .x-more { justify-self: start; }
+  .x-more-box { grid-column: 1 / -1; border-top: 1px solid #3a4048; padding: .5rem .2rem; min-width: 0; overflow-x: auto; } .x-more-box pre { margin: 0 0 .4rem; white-space: pre-wrap; color: #c3e88d; font-size: 13px; } .x-ex { margin-bottom: .7rem; } .x-more-box button { font-size: 13px; margin: 0 .3rem .3rem 0; } .x-more-box h3 { font-size: 14px; margin: .7rem 0 .3rem; } .x-more-box table { font-size: 13px; border-collapse: collapse; } .x-more-box td, .x-more-box th { text-align: left; padding: .1rem .8rem .1rem 0; vertical-align: top; }
+  @media (min-width: 800px) { .lesson #editor { max-height: calc(100vh - var(--head, 60px) - 3.2rem); } } /* beside the grid: the code gets the height of the dock, down to the Explore line */
+  .split { touch-action: none; position: relative; z-index: 4; } .split::after { content: ""; position: absolute; background: #3a4048; } #split-row { height: 9px; cursor: row-resize; } #split-row::after { left: 0; right: 0; top: 4px; height: 1px; } #split-col::after { top: 0; bottom: 0; left: 4px; width: 1px; }
+  #split-row:is(:hover, :focus-visible, .on)::after { top: 3px; height: 3px; background: #7fd6ca; } #split-col:is(:hover, :focus-visible, .on)::after { left: 3px; width: 3px; background: #7fd6ca; } .split:focus { outline: none; } @media (max-width: 799.98px) { #split-col { display: none; } }
+  #editor.sized, .lesson #editor.sized { height: var(--code); min-height: 5rem; max-height: max(5rem, calc(100vh - var(--head, 56px) - 3rem)); } #editor.sized .cm-editor { min-height: 100%; } #explore { border-top: 0; }
+  .v-table { min-width: 0; margin-bottom: .4rem; } .v-held { position: absolute; z-index: 1; top: 2px; bottom: 2px; box-sizing: border-box; border: 1px solid #1c1f24; border-left: 0; border-radius: 0 3px 3px 0; background: #e2b866; opacity: .7; }
+  footer { padding: .6rem .8rem; font-size: 13px; color: #aab0b8; } a { color: #7fd6ca; }
+</style>
+</head>
+<body>
+<header>
+  <button id="play" disabled>Play</button><button id="stop">Stop</button><button id="share">Copy link</button>
+  <label title="Space Space plays or updates, Space p plays, Space s stops, Space u updates, jk leaves insert mode, gcc switches a line off. :w and :q also play and stop."><input type="checkbox" id="vim"> Vim keys</label><code id="vim-mode"></code>
+  <a href="https://strudel.cc/workshop/getting-started/" target="_blank" rel="noopener">Strudel lessons</a>
+  <span id="rec-box" hidden><button id="rec">Record</button> <label><input id="bars" type="number" min="1" max="200" value="16"> bars</label></span>
+  <span id="msg" role="status"></span>
+</header>
+<main>
+  <div id="code-side"><div id="editor"></div><p id="ambient-bar" hidden></p><div id="split-row" class="split" role="separator" tabindex="0" aria-orientation="horizontal" aria-label="Height of the code"></div><p id="take" hidden><audio id="take-play" controls></audio> <a id="take-save" download="my-piece.wav">Save the recording</a></p><section id="session" aria-label="Practice session" hidden></section><section id="ambient-now" aria-label="Ambient program" hidden></section></div>
+  <div id="split-col" class="split" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Width of the code"></div>
+  <aside id="see-side" aria-label="Grid and notation"><section id="map" aria-label="Map of the whole piece" hidden></section><section id="view" aria-label="What is playing"></section></aside>
+  <div id="find-side"><details id="explore" open><summary>Explore sounds, effects, rhythms and forms</summary></details><details id="ambient-box"><summary>Ambient Generator</summary><div id="ambient"></div></details></div>
+</main>
+<footer>Built with <a href="https://strudel.cc">Strudel</a> 1.4.0 (AGPL-3.0). Guitar: Geoff's Guitar DI by Geoffrey Waggott, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, shortened and leveled. Notation: <a href="https://www.abcjs.net">abcjs</a> (MIT). <a href="/credits.html">Credits for the sounds</a>. This program is free software: <a href="https://github.com/scolem13/strudel">its source code</a>.</footer>
+<script>
+  window.BAND_SAMPLES = "/engines/sounds/samples/";
+  window.getSoundfontUrl = function () { return "/engines/soundfont/"; }; window.BAND_SOUND_FALLBACKS = [];   // the copies on this computer
+</script>
+<script src="/engines/sounds/sounds.js"></script>
+<script src="/engines/sounds/kit.js"></script>
+<script src="/engines/notation/abcjs-basic.js"></script>
+<script src="/engines/notation/beam-rules.js"></script>
+<script src="/engines/notation/band-notation.js"></script>
+<script src="/engines/notation/tune-follow.js"></script>
+<script src="/engines/notation/notes-abc.js"></script>
+<script src="/engines/band/tune-chart.js"></script>
+<script src="/engines/band/voicings.js"></script>
+<script src="/engines/band/harmony.js"></script>
+<script src="/engines/band/bass.js"></script>
+<script src="/engines/band/comp.js"></script>
+<script src="/engines/band/catalog.js"></script>
+<script src="/engines/band/drums.js"></script>
+<script src="/engines/band/congas.js"></script>
+<script src="/engines/band/drum-extras.js"></script>
+<script src="/engines/band/plan.js"></script>
+<script src="/engines/band/player.js"></script>
+<script src="/engines/fx/core.js"></script>
+<script src="/engines/fx/dsp.js"></script>
+<script src="/engines/fx/mods-beads-tables.js"></script>
+<script src="/engines/fx/mods-beads.js"></script>
+<script src="/engines/fx/mods-blocks.js"></script>
+<script src="/engines/fx/mods-clouds.js"></script>
+<script src="/engines/fx/mods-freeze.js"></script>
+<script src="/engines/fx/mods-loops.js"></script>
+<script src="/engines/fx/mods-models.js"></script>
+<script src="/engines/fx/mods-models-delay.js"></script>
+<script src="/engines/fx/mods-models-drive.js"></script>
+<script src="/engines/fx/mods-models-filter.js"></script>
+<script src="/engines/fx/mods-models-verb.js"></script>
+<script src="/engines/fx/mods-mood.js"></script>
+<script src="/engines/fx/mods-stretch.js"></script>
+<script src="/engines/fx/mods-texture.js"></script>
+<script src="/engines/fx/mods-wear.js"></script>
+<script src="/engines/fx/presets.js"></script>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

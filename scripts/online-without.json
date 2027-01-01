@@ -1,0 +1,19 @@
+[
+ "s(\"wt_digital\").seg(8).note(\"F1\").wt(\"0 0.25 0.5 0.75 1\")",
+ "s(\"basique\").bank(\"wt_digital\").seg(8).note(\"F1\").warp(\"0 0.25 0.5 0.75 1\")\n  .warpmode(\"spin\")",
+ "s(\"basique\").bank(\"wt_digital\").seg(16).wtphaserand(\"<0 1>\")",
+ "s(\"bd sd [~ bd] sd\").bank('RolandTR909') // = s(\"RolandTR909_bd RolandTR909_sd\")",
+ "s(\"casio\").loop(1)",
+ "// Rhythmic\nnoise: s(\"pink\").distort(\"2:1\").orbit(4) // used rhythmically with 0.3 onset below\nhhat: s(\"hh*16\").orbit(7)\nducker: s(\"bd*4\").bank(\"tr909\").duckorbit(\"4:7\").duckonset(\"0.3:0.003\").duckattack(0.25)",
+ "s(\"bd:4*4\").bank(\"tr808\").distort(\"3:0.5:diode\")",
+ "s(\"bd*4\").bank(\"tr909\").distort(2).distortvol(0.8)",
+ "s(\"bd*4\").bank(\"tr909\").distort(2).distorttype(\"<0 1 2>\")",
+ "s(\"gm_flute\").stretch(\"<2 1 0 -2>\")",
+ "s(\"hh*16\").bank(\"tr909\").transient(\"<-1:1 1:-1>\")",
+ "s(\"numbers:0 numbers:1 numbers:2\").striate(6).slow(3)",
+ "setcps(140/4/60) // =140 bpm in 4/4\n$: s(\"bd*4,[- sd]*2\").bank('tr707')",
+ "setcpm(140/4) // =140 bpm in 4/4\n$: s(\"bd*4,[- sd]*2\").bank('tr707')",
+ "sound(\"bd - bd bd*2, - sd:6 - sd:5 sd:1 - [- sd:2] -, hh [- cp:7]\")\n.bank(\"RolandTR909\").speed(1.2)\n.bite(4, \"0 0 [1 2] <3 2> 0 0 [2 1] 3\")",
+ "note(irand(12).add(34)).segment(4).repeatCycles(2).s(\"gm_acoustic_guitar_nylon\")",
+ "sound(\"bd sd ht lt bd - cp lt\").chunkInto(4, hurry(2))\n  .bank(\"tr909\")"
+]

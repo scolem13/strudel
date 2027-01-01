@@ -1,0 +1,27 @@
+// node tests/place.test.mjs : where things from the Explore panel go. | is the cursor
+import { place } from '../strudel-app/src/place.js';
+let bad = 0; const t = (code, text, at, want, layer) => { const c = code.indexOf('|'), src = code.replace('|', ''), r = place(src, c, text, at, layer), got = r.say ? 'SAY ' + r.say : src.slice(0, r.from) + r.insert + src.slice(r.to), ok = want instanceof RegExp ? want.test(got) : got === want; console.log((ok ? 'ok   ' : 'FAIL ') + JSON.stringify(code) + ' + ' + text + (ok ? '' : '\n     ' + JSON.stringify(got))); if (!ok) bad++; };
+t('drums: s("bd |hh sd")', '.lpf(500)', 'chain', 'drums: s("bd hh sd").lpf(500)');
+t('drums: s("bd |hh").gain(.5)', '.lpf(500)', 'chain', 'drums: s("bd hh").gain(.5).lpf(500)');
+t('dr|ums: s("bd hh").gain(.5)\n\nbass: note("a1")', '.rev()', 'chain', 'drums: s("bd hh").gain(.5).rev()\n\nbass: note("a1")');
+t('drums: s("bd hh")|', '.rev()', 'chain', 'drums: s("bd hh").rev()');
+t('stack(\n  s("bd |hh"),\n  note("a1").lpf(300)\n)', '.gain(.4)', 'chain', 'stack(\n  s("bd hh").gain(.4),\n  note("a1").lpf(300)\n)');
+t('melody: n("0 2")\n  .scale("A4:min|or")\n  .s("piano")\n', '.room(.5)', 'chain', 'melody: n("0 2")\n  .scale("A4:minor")\n  .s("piano").room(.5)\n');
+t('note("e2").s("crunch")|', ".pedal(\"tworooms\", 'Slow zoom')", 'chain', "note(\"e2\").s(\"crunch\").pedal(\"tworooms\", 'Slow zoom')");
+t('setcpm(100/4)\n|\ndrums: s("bd") // boom', '.rev()', 'chain', /SAY|s\("bd"\)\.rev\(\)/);
+t('setcpm(100/4)|\n\ndrums: s("bd")', '.rev()', 'chain', 'setcpm(100/4)\n\ndrums: s("bd").rev()');
+t('setcpm(100/4)|\n\ndrums: s("bd")\n\nbass: note("a1")', '.rev()', 'chain', /^SAY .*Put the cursor in the layer/);
+t('|', '.rev()', 'chain', /^SAY/);
+t('drums: s("bd| sd")', '[hh hh]', 'word', 'drums: s("bd [hh hh] sd")');
+t('drums: s("|")', 'cp', 'sound', 'drums: s("cp")');
+t('drums: s("bd")|', '~', 'word', /^SAY ~ goes inside quotation marks/);
+t('melody: n("0 2")|', 'marimba', 'sound', 'melody: n("0 2").s("marimba")', 'melody: note("c4").s("marimba")');
+t('|', 'marimba', 'sound', 'melody: note("c4").s("marimba")\n', 'melody: note("c4").s("marimba")');
+t('drums: s("bd")|\n\nbass: note("a1")', 'drums: s("hh*8")', 'layer', 'drums: s("bd")\n\ndrums2: s("hh*8")\n\nbass: note("a1")');
+t('setcpm(100/4)\n\ns("bd")|', 'hats: s("hh*8")', 'layer', 'setcpm(100/4)\n\ns("bd")\n\nhats: s("hh*8")\n');
+t("chords: band('Am | F', { style: 'bossa' })".replace('Am |', 'Am ¦'), "bass: 'two'", 'option', "chords: band('Am ¦ F', { bass: 'two', style: 'bossa' })");
+t("chords: band('Am', { style: 'bossa', bass: 'walk' })|", "bass: 'two'", 'option', "chords: band('Am', { style: 'bossa', bass: 'two' })");
+t("chords: band('Am')|", "style: 'rock'", 'option', "chords: band('Am', { style: 'rock' })");
+t('drums: s("bd")|', "style: 'rock'", 'option', "drums: s(\"bd\")\n\nchords: band('Am', { style: 'rock' })\n", "chords: band('Am', { style: 'rock' })");
+t('melody: n("0 2").scale("A4:minor").s("piano")|', '.add(n(2))', 'number', 'melody: n("0 2").add(n(2)).scale("A4:minor").s("piano")');
+console.log(bad ? bad + ' FAILED' : 'all ok'); process.exit(bad ? 1 : 0);

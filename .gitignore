@@ -1,0 +1,8 @@
+node_modules/
+dist/
+out/
+sounds/
+third-party/
+engines/band/
+.cloudflare/
+.DS_Store
