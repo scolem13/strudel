@@ -14,6 +14,7 @@ import { rename, swap, unpackIn, usesOf, write } from './unpack.js';
 import { createView } from './view.js';
 import { abc, meterRead } from './abc.js';
 import { deg, scale } from './deg.js';
+import './over.js';
 import * as ambientTools from './ambient.js';
 import * as expandTools from './expand.js';
 import { ambient, createAmbientPanel, engine as ambientEngine, loadAmbient, made as ambientMade } from './ambient.js';
@@ -22,6 +23,10 @@ import { band, loadBand, registerBand, tempoNow } from './band.js';
 import { beatsInBar, createPracticeBar, plan, practice } from './practice.js';
 import { loadLibrary } from './library.js';
 import { createSounds } from './browser.js';
+import { createBandBar, expandBand, findBand, playersOut } from './expand-band.js';
+import { beginRigs, createRigBar, rig, withRigs } from './presets.js';
+import { written, zip } from './stems.js';
+import { HOWTO } from './howto.js';
 import { createExplore } from './explore.js';
 import { place } from './place.js';
 import { registerShapes } from './shapes.js';
@@ -58,13 +63,13 @@ const say = (text, bad) => { $('msg').textContent = text; $('msg').className = b
 const pack = (s) => btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const unpack = (s) => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0)));
 function codeFromLink() { try { const m = /^#code=([\w-]+)$/.exec(location.hash); return m && unpack(m[1]); } catch { return null; } }
-const link = () => location.origin + location.pathname + '#code=' + pack(mirror.code);
+const link = () => location.origin + location.pathname + '#code=' + pack(withRigs(mirror.editor.state));
 
 let lacking = []; // sets of sounds that could not be had; 8: all of them
 const sayReady = () => (lacking.length > 7 ? say("Strudel's sounds are not being served. Stop the server (Ctrl+C) and start it again: node serve.mjs", true)
   : say(lacking.length ? 'Ready, without these sounds: ' + lacking.join(', ') : 'Ready'));
 async function prebake() {
-  await core.evalScope(core, mini, tonal, draw, webaudio, cm, { groove, abc, practice, ambient, band, deg, scale });
+  await core.evalScope(core, mini, tonal, draw, webaudio, cm, { groove, abc, practice, ambient, band, deg, scale, rig });
   webaudio.registerSynthSounds();
   const [missing] = await Promise.all([loadLibrary(), loadSounds(), loadPedals(), LESSON ? null : loadAmbient($('ambient')).catch((e) => console.error(e))]);
   lacking = missing;
@@ -76,13 +81,13 @@ async function prebake() {
 
 const showSession = createPracticeBar($('session'));
 const mirror = new cm.StrudelMirror({
-  root: $('editor'), initialCode: codeFromLink() || START, pattern: core.silence, transpiler: LESSON ? named(transpiler) : transpiler, prebake,
+  root: $('editor'), initialCode: codeFromLink() || START, pattern: core.silence, transpiler: named(transpiler), prebake,
   onSchedule: (hap, t, cps) => { // a practice session sets the tempo (Strudel's clock reads it from the note itself) and ends by itself
     if (hap.value?.control === 'tempo') return; if (!recorder.may(hap, t, cps)) return; if (hap.value?.control === 'ambient') return ambientEngine.hap(hap.value, t); if (hap.value?.control === 'end') return void setTimeout(() => { if (session && !session.loop) mirror.stop(); }, Math.max(0, (t - webaudio.getAudioContext().currentTime) * 1000 + 50));
     return output(hap, t, cps);
   }, getTime: () => webaudio.getAudioContext().currentTime,
   drawTime: [0, 0], drawContext: null, onDraw: () => {},
-  beforeEval: async ({ code }) => { if (trial && trial.code !== code) endTrial(); if (/\bband\s*\(/.test(code)) await loadBand().catch(() => say("The band's sounds could not be loaded", true)); plan.begin(); ambientMade.begin(); },
+  beforeEval: async ({ code }) => { if (trial && trial.code !== code) endTrial(); if (/\bband\s*\(/.test(code)) await loadBand().catch(() => say("The band's sounds could not be loaded", true)); plan.begin(); ambientMade.begin(); beginRigs(); },
   afterEval: () => {
     if (trial) cm.updateMiniLocations(mirror.editor, []); /* the lights in the editor belong to its own code */ else { played = true; ran = mirror.code; main = mirror.repl.state.pattern; }
     session = plan.take(); showSession(session, null); ambientEngine.use(ambientMade.take());
@@ -114,6 +119,7 @@ const sounds = createSounds({ say: (t) => say(t, true) });
 const explore = createExplore({ box: $('explore'), onPick: put1, onHear: hear, onHush: () => mirror.stop() });
 createAmbientPanel({ box: $('ambient'), now: $('ambient-now'), onPick: (text) => { mirror.insertCode(text, mirror.getCursorLocation()); mirror.editor.focus(); }, onEnd: () => { if (started()) mirror.stop(); } });
 if (!LESSON) mirror.prebaked.then(() => { if (!ambientTools.ambientInfo().w) return; const moved = expandTools.createExpandBar({ box: $('ambient-bar'), view: mirror.editor, say, started: () => started() && !trial }); mirror.editor.dispatch({ effects: StateEffect.appendConfig.of(EditorView.updateListener.of((u) => { if (u.docChanged || u.selectionSet) moved(); })) }); });
+if (!LESSON) mirror.prebaked.then(() => { const moved = [...(bandTools.hasBand() ? [createBandBar({ box: $('band-bar'), view: mirror.editor, say, started: () => started() && !trial })] : []), createRigBar({ box: $('rig-bar'), view: mirror.editor, say, changed: () => help?.draw() })]; mirror.editor.dispatch({ effects: StateEffect.appendConfig.of(EditorView.updateListener.of((u) => { if (u.docChanged || u.selectionSet) moved.forEach((f) => f()); })) }); });
 const vimSwitch = vimKeys({ mirror, box: $('vim'), mode: $('vim-mode'), does: { play: () => play(), stop: () => stop(), update: () => update() } });
 
 let help = null; // not in a lesson, where the editor is a small one beside the text
@@ -145,7 +151,7 @@ const view = createView({
 ambientEngine.playing = (id) => { if (!started()) return null; const t = mirror.repl.scheduler.now(); if (!(t >= 0)) return null; try { return mirror.repl.state.pattern.queryArc(t, t + 1e-4).find((h) => h.value?.control === 'ambient' && h.value.id === id)?.value; } catch { return null; } };
 rigApp.beats = () => globalThis.NotesAbc.meter(view.state.meter).bar / 12;
 rigApp.uses = (rig) => { // does the running code use these pedals, in its first 32 cycles or the next 32? A loop recorded at the start plays on until Stop, or until it is taken out of the code
-  if (!started()) return false; const from = Math.floor(mirror.repl.scheduler.now()), same = (v) => (v.orbit ?? '') === (rig.userOrbit ?? '');
+  if (!started()) return false; const from = Math.floor(mirror.repl.scheduler.now()), same = (v) => written(v.orbit) === written(rig.userOrbit);
   const pat = mirror.repl.state.pattern;
   try { return [0, from].some((c) => pat.queryArc(c, c + 32).some(({ value: v }) => v && same(v) && (v.press ? rig.pedals.includes(v.press.id) : (v.board || []).map((b) => b.id).join('>') === rig.pedals.join('>')))); } catch { return false; }
 };
@@ -231,24 +237,34 @@ addEventListener('message', (e) => {
 const sendCode = { tag: null, timer: null, flush() { if (sendCode.timer == null) return; clearTimeout(sendCode.timer); sendCode.timer = null; tell({ type: 'code', tag: sendCode.tag, code: mirror.code }); } };
 const map = LESSON ? createMap({ box: $('map'), bars: () => Math.max(1, Math.min(200, Math.round(Number($('bars').value)) || 16)) }) : null;
 if (LESSON) {
-  document.body.classList.add('lesson'); $('rec-box').hidden = false;
+  document.body.classList.add('lesson'); 
   mirror.editor.dispatch({ effects: StateEffect.appendConfig.of(EditorView.updateListener.of((u) => { if (u.docChanged) { clearTimeout(sendCode.timer); sendCode.timer = setTimeout(sendCode.flush, 150); } })) });
   $('bars').onchange = () => { if (played) map.draw(shownPattern(), mirror.code); };
-  let url = null; $('rec').onclick = async () => {
+}
+// ---- Record: so many bars from the top, as one file, and if asked every part by itself
+{
+  let urls = []; const urlOf = (blob) => { const u = URL.createObjectURL(blob); urls.push(u); return u; }, save = (text, blob, name) => Object.assign(document.createElement('a'), { textContent: text, href: urlOf(blob), download: name });
+  $('rec').onclick = async () => {
     if (recorder.busy) { recorder.cancelled = true; mirror.stop(); return say('The recording was stopped.'); }
-    $('rec').textContent = 'Stop recording'; $('take').hidden = true; let r = null, failed = null;
-    try { await webaudio.initAudio(); r = await record({ bars: Math.max(1, Math.min(200, Math.round(Number($('bars').value)) || 16)), stop, play: async () => { await play(); return !mirror.repl.state.error; }, tell: (b, n) => say(`Recording bar ${b} of ${n}`) }); } catch (e) { failed = e; console.error(e); }
+    $('rec').textContent = 'Stop recording'; $('take').hidden = true; let r = null, failed = null; const each = $('each').checked;
+    try { await webaudio.initAudio(); r = await record({ each, bars: Math.max(1, Math.min(200, Math.round(Number($('bars').value)) || 16)), stop, play: async () => { await play(); return !mirror.repl.state.error; }, tell: (b, n) => say(`Recording bar ${b} of ${n}`) }); } catch (e) { failed = e; console.error(e); }
     $('rec').textContent = 'Record'; if (!r) { if (failed) say('The recording did not work: ' + failed.message, true); return; }
-    if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(r.blob); $('take-play').src = url; $('take-save').href = url; $('take').hidden = false; window.lastTake = { seconds: r.seconds, peak: r.peak }; say('Recorded. Listen to it, then save it.');
+    urls.forEach((u) => URL.revokeObjectURL(u)); urls = []; $('take-play').src = $('take-save').href = urlOf(r.blob); const box = $('take-parts'), file = (p, i) => `${String(i + 1).padStart(2, '0')} ${p.name}.wav`; box.replaceChildren();
+    if (each && r.parts.length) {
+      const beats = globalThis.NotesAbc.meter(view.state.meter).beats, tempo = Math.round(r.cps * 60 * (globalThis.NotesAbc.meter(view.state.meter).bar / 12) * 100) / 100;
+      box.append('Each part: ', save('all in one .zip', zip(await Promise.all(r.parts.map(async (p, i) => ({ name: file(p, i), bytes: new Uint8Array(await p.blob.arrayBuffer()) })))), 'my-parts.zip'), ...r.parts.flatMap((p, i) => [' · ', save(p.name, p.blob, file(p, i))]), ` (tempo ${tempo})`);
+      if (LESSON && host) { const b = document.createElement('button'); b.textContent = 'Send the parts to the DAW'; b.onclick = () => { tell({ type: 'parts', tempo, meter: view.state.meter, beats, rate: r.rate, parts: r.parts.map((p) => ({ name: p.name, data: p.left.map((x, i) => (x + p.right[i]) / 2) })) }); say('The parts are on their way to the DAW.'); }; box.append(' ', b); }
+    }
+    $('take').hidden = false; window.lastTake = { seconds: r.seconds, peak: r.peak, parts: r.parts }; say(`Recorded. Listen to it, then save it.${/\bambient\s*\(/.test(mirror.code) ? ' The Ambient Generator is not in it: it has a recorder of its own.' : ''}`);
   };
 }
 
 createSplits({ main: document.querySelector('main'), editor: $('editor'), col: $('split-col'), row: $('split-row'), help: $('help'), helpRow: $('split-help'), lesson: LESSON, onDone: () => view.draw() });
-if (LESSON) { if (!localStorage.getItem('explore')) $('explore').open = false; new ResizeObserver(([e]) => document.documentElement.style.setProperty('--head', Math.ceil(e.target.offsetHeight) + 'px')).observe(document.querySelector('header')); }
+if (LESSON) { if (!localStorage.getItem('explore-lesson')) $('explore').open = false; new ResizeObserver(([e]) => document.documentElement.style.setProperty('--head', Math.ceil(e.target.offsetHeight) + 'px')).observe(document.querySelector('header')); }
 say('Loading the sounds…');
 mirror.prebaked.then(() => {
   ready = true; sayReady(); $('play').disabled = false;
   if (parent !== window) parent.postMessage({ type: 'ready' }, '*'); // says nothing but "ready", so any page may hear it
 }, (e) => say('The sounds did not load: ' + e.message, true));
 
-window.StrudelMusic = { amps: ampTools, help, reference, band: bandTools, ambient: { ...ambientTools, engine: ambientEngine, ...expandTools }, mirror, play, stop, link, explore, hear, place, rigList, grooveNames, webaudio, view, sounds, PEDALS, vimSwitch, midi: core.noteToMidi }; // for the tests
+window.StrudelMusic = { howto: HOWTO, amps: ampTools, bandBar: { expandBand, findBand, playersOut }, help, reference, band: bandTools, ambient: { ...ambientTools, engine: ambientEngine, ...expandTools }, mirror, play, stop, link, explore, hear, place, rigList, grooveNames, webaudio, view, sounds, PEDALS, vimSwitch, midi: core.noteToMidi }; // for the tests

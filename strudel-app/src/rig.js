@@ -12,6 +12,7 @@ import { getAudioContext, getSuperdoughAudioController, webaudioOutput } from '@
 import { FILES, PEDALS, settings } from './pedals.js';
 import { ampOf, chainOf, FEED, knobsOf, lateOf } from './amps.js';
 import { AMPS, bank, strips } from './sounds.js';
+import { listen, route, written } from './stems.js';
 
 const rigs = new Map();
 let nextOrbit = 1000;
@@ -135,7 +136,7 @@ function setClock(rig, hap, t, cps) {
 // A button is pressed on every rig that has the pedal (and the same .orbit()). A press that comes before the first note waits for its rig.
 let waiting = [];
 function push(rig, p) {
-  rig.pedals.forEach((id, i) => { if (id === p.id && (rig.userOrbit ?? '') === (p.orbit ?? '')) { rig.until = Math.max(rig.until || 0, p.t); rig.ready.then(() => at(rig, Math.max(p.t, rig.born + 0.06), () => rig.node.send('p' + i, p.message)) /* a new pedal needs a moment before it hears its buttons */); p.done = true; } });
+  rig.pedals.forEach((id, i) => { if (id === p.id && written(rig.userOrbit) === written(p.orbit)) { rig.until = Math.max(rig.until || 0, p.t); rig.ready.then(() => at(rig, Math.max(p.t, rig.born + 0.06), () => rig.node.send('p' + i, p.message)) /* a new pedal needs a moment before it hears its buttons */); p.done = true; } });
 }
 function press(hap, t) {
   const p = { ...hap.value.press, orbit: hap.value.orbit, t }; rigList().forEach((r) => push(r, p));
@@ -146,14 +147,15 @@ function press(hap, t) {
 export async function output(hap, t, cps) {
   hap.ensureObjectValue();
   if (hap.value.press) return press(hap, t);
+  const placed = route(hap.value); if (placed !== hap.value) hap = hap.withValue(() => placed);
   if (hap.value.control === 'choke') return void bank().choke(hap.value.group, t, hap.value.damp);
   if (hap.value.control === 'organ') return organist(hap, t, cps);
   if (hap.value.feel?.beats) { const { feel, ...v } = hap.value; t += lateness(feel, cps); hap = hap.withValue(() => v); } // the band's notes carry their own feel, whatever they are played on
   if (isBand(hap.value.s)) { const v = { ...hap.value }; v.gain ??= 1; if (!AMPS[v.s]) { v.touch = v.velocity ?? .7; delete v.velocity; } hap = hap.withValue(() => v); } // and how hard each is played
   const { mine, inst: amp, knobs, fed } = ampOf(hap.value), board = hap.value.board || [];
-  if (!board.length && !amp) { if (!mine) return webaudioOutput(hap, t, cps); } // (a sound taken off its own amp still has its touch to read)
+  if (!board.length && !amp) { if (!mine) { listen(hap.value.stem, hap.value.orbit); return webaudioOutput(hap, t, cps); } } // (a sound taken off its own amp still has its touch to read)
   t += lateOf(mine, amp);
-  const rig = await rigFor(amp, board.map((b) => b.id), hap.value.orbit, fed), v = { ...hap.value, orbit: rig.n }, now = getAudioContext().currentTime;
+  const rig = await rigFor(amp, board.map((b) => b.id), hap.value.orbit, fed), v = { ...hap.value, orbit: rig.n }, now = getAudioContext().currentTime; listen(v.stem, rig.n);
   rig.until = Math.max(rig.until || 0, t + hap.duration / cps);
   if (board.length) { setClock(rig, hap, t, cps); setKnobs(rig, board, t); for (const p of waiting) push(rig, p); waiting = waiting.filter((p) => !p.done); }
   if (amp) { setAmp(rig, amp, knobs, t); if (amp === 'hammond' || amp === 'rotary') setOrgan(rig, amp, v, t); }

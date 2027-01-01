@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>How do I…? Strudel with pedals</title><link rel="icon" href="data:,">
+<!-- written by scripts/how-page.mjs: do not edit by hand -->
+<style>
+:root{color-scheme:dark}html{scroll-padding-top:4.5rem}body{margin:0 auto;max-width:46rem;padding:0 1rem 4rem;background:#1c1f24;color:#e8eaed;font:16px/1.6 system-ui,sans-serif}a{color:#7fd6ca}h1{margin:1.5rem 0 .3rem;font-size:1.8rem}h2{margin:2rem 0 .5rem;font-size:1.25rem}code{color:#c3e88d;font-size:.88em}pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:.4rem 0;padding:.6rem .8rem;background:#23272e;border-radius:8px}
+#bar{position:sticky;top:0;z-index:2;padding:.6rem 0;background:#1c1f24;border-bottom:1px solid #3a4048}#find{font:inherit;box-sizing:border-box;width:100%;padding:.4rem .8rem;border:1px solid #4a505a;border-radius:8px;background:#2b3038;color:inherit}.item{margin:.35rem 0;border:1px solid #3a4048;border-radius:8px;padding:.4rem .8rem}.item>summary{cursor:pointer;font-weight:600}.item p{margin:.4rem 0}#none{color:#e2b866}[hidden]{display:none!important}:focus-visible{outline:2px solid #7fd6ca;outline-offset:2px}
+@media print{:root{color-scheme:light}body,pre,#bar{background:#fff;color:#000}code{color:#000}#bar{display:none}}
+</style></head><body>
+<h1>How do I…?</h1><p>Short answers, each with a piece of code that plays as it stands. <a href="/">Back to the editor</a> · <a href="/reference.html">Reference</a></p>
+<div id="bar"><input id="find" type="search" placeholder="Change the bass, save a sound, slow down..." aria-label="Find an answer"></div><p id="none" role="status" hidden>No answer has all of these words. Try one word, or look in the <a href="/reference.html">reference</a>.</p>
+<main><section><h2>The band</h2><details class="item" id="change-the-bass" data-find="change the bass basson is the band's own electric bass. for any other sound, take the bass player alone and give it one with .s( ). it keeps the swing. instrument sound electric synth ebass the band"><summary>Change the bass</summary><p>bassOn is the band's own electric bass. For any other sound, take the bass player alone and give it one with .s( ). It keeps the swing.</p><pre><code>setcpm(120/4)
+
+const b = band('Am7 | D7 | G^7 | C^7', { style: 'swing' })
+stack(
+  b.part('bass').s(&quot;sawtooth&quot;).lpf(500).amp(&quot;bass&quot;),
+  b.part('chords drums')
+)</code></pre><p><a href="/#code=c2V0Y3BtKDEyMC80KQoKY29uc3QgYiA9IGJhbmQoJ0FtNyB8IEQ3IHwgR143IHwgQ143JywgeyBzdHlsZTogJ3N3aW5nJyB9KQpzdGFjaygKICBiLnBhcnQoJ2Jhc3MnKS5zKCJzYXd0b290aCIpLmxwZig1MDApLmFtcCgiYmFzcyIpLAogIGIucGFydCgnY2hvcmRzIGRydW1zJykKKQ" target="_blank" rel="noopener">Open in the editor</a> · <a href="/reference.html#band">More in the reference</a></p></details>
+<details class="item" id="make-one-player-louder-or-softer" data-find="make one player louder or softer write a mix. level is the loudness after the amp and the pedals, and 1 is as it is. volume balance quiet the band"><summary>Make one player louder or softer</summary><p>Write a mix. level is the loudness after the amp and the pedals, and 1 is as it is.</p><pre><code>setcpm(120/4)
+
+band('Am7 | D7 | G^7 | C^7', { style: 'swing', mix: { bass: { level: 1.3 }, chords: { level: .6 } } })</code></pre><p><a href="/#code=c2V0Y3BtKDEyMC80KQoKYmFuZCgnQW03IHwgRDcgfCBHXjcgfCBDXjcnLCB7IHN0eWxlOiAnc3dpbmcnLCBtaXg6IHsgYmFzczogeyBsZXZlbDogMS4zIH0sIGNob3JkczogeyBsZXZlbDogLjYgfSB9IH0p" target="_blank" rel="noopener">Open in the editor</a> · <a href="/reference.html#mix">More in the reference</a></p></details>
+<details class="item" id="take-a-player-out" data-find="take a player out name who rests. the players are bass, chords, chords2, drums and congas. mute silence without remove play along the band"><summary>Take a player out</summary><p>Name who rests. The players are bass, chords, chords2, drums and congas.</p><pre><code>setcpm(120/4)
+
+band('Am7 | D7 | G^7 | C^7', { style: 'bossa', rest: 'drums' })</code></pre><p><a href="/#code=c2V0Y3BtKDEyMC80KQoKYmFuZCgnQW03IHwgRDcgfCBHXjcgfCBDXjcnLCB7IHN0eWxlOiAnYm9zc2EnLCByZXN0OiAnZHJ1bXMnIH0p" target="_blank" rel="noopener">Open in the editor</a> · <a href="/reference.html#band">More in the reference</a></p></details>
+<details class="item" id="hear-only-the-drums" data-find="hear only the drums .part( ) keeps the players you name. solo alone isolate the band"><summary>Hear only the drums</summary><p>.part( ) keeps the players you name.</p><pre><code>setcpm(120/4)
+
+band('Am7 | D7 | G^7 | C^7', { style: 'funk' }).part('drums')</code></pre><p><a href="/#code=c2V0Y3BtKDEyMC80KQoKYmFuZCgnQW03IHwgRDcgfCBHXjcgfCBDXjcnLCB7IHN0eWxlOiAnZnVuaycgfSkucGFydCgnZHJ1bXMnKQ" target="_blank" rel="noopener">Open in the editor</a> · <a href="/reference.html#band">More in the reference</a></p></details>
+<details class="item" id="put-the-guitar-through-an-amp" data-find="put the guitar through an amp choose the guitar with on and its amp in the mix. amp takes a name, or a name and its knobs. distortion overdrive tweed pedal effect the band"><summary>Put the guitar through an amp</summary><p>Choose the guitar with on and its amp in the mix. amp takes a name, or a name and its knobs.</p><pre><code>setcpm(120/4)
+
+band('Am7 | D7', {
+  style: 'rock',
+  mix: { chords: { s: 'rkguitar', amp: ['tweed', { drive: .8 }], pedal: 'tremolo' } }
+})</code></pre><p><a href="/#code=c2V0Y3BtKDEyMC80KQoKYmFuZCgnQW03IHwgRDcnLCB7CiAgc3R5bGU6ICdyb2NrJywKICBtaXg6IHsgY2hvcmRzOiB7IHM6ICdya2d1aXRhcicsIGFtcDogWyd0d2VlZCcsIHsgZHJpdmU6IC44IH1dLCBwZWRhbDogJ3RyZW1vbG8nIH0gfQp9KQ" target="_blank" rel="noopener">Open in the editor</a> · <a href="/reference.html#amps">More in the reference</a></p></details>
+<details class="item" id="use-the-organ-and-its-drawbars" data-find="use the organ and its drawbars on: 'hammond' puts an organist in the band. nine numbers set the drawbars, from 0 (in) to 8 (out). hammond leslie tonebars rotary the band"><summary>Use the organ and its drawbars</summary><p>on: 'hammond' puts an organist in the band. Nine numbers set the drawbars, from 0 (in) to 8 (out).</p><pre><code>setcpm(120/4)
+
+band('Am7 | D7', {
+  style: 'funk',
+  mix: { chords: { s: 'hammond', drawbars: '888000000', leslie: &quot;&lt;slow fast&gt;&quot; } }
+})</code></pre><p><a href="/#code=c2V0Y3BtKDEyMC80KQoKYmFuZCgnQW03IHwgRDcnLCB7CiAgc3R5bGU6ICdmdW5rJywKICBtaXg6IHsgY2hvcmRzOiB7IHM6ICdoYW1tb25kJywgZHJhd2JhcnM6ICc4ODgwMDAwMDAnLCBsZXNsaWU6ICI8c2xvdyBmYXN0PiIgfSB9Cn0p" target="_blank" rel="noopener">Open in the editor</a> · <a href="/reference.html#organ">More in the reference</a></p></details>
+<details class="item" id="change-the-style-in-the-b-section" data-find="change the style in the b section give the chords names, write the order in form, and say what changes in sections. the band plays on through the change. bridge groove different form verse chorus the band"><summary>Change the style in the B section</summary><p>Give the chords names, write the order in form, and say what changes in sections. The band plays on through the change.</p><pre><code>setcpm(120/4)
+
+band({ A: 'Dm7 | G7 | C^7 | A7', B: 'Fm7 | Bb7 | Eb^7 | A7' }, {
+  form: 'A A B A',
+  style: 'swing',
+  sections: { B: { style: 'bossa' } }
+})</code></pre><p><a href="/#code=c2V0Y3BtKDEyMC80KQoKYmFuZCh7IEE6ICdEbTcgfCBHNyB8IENeNyB8IEE3JywgQjogJ0ZtNyB8IEJiNyB8IEViXjcgfCBBNycgfSwgewogIGZvcm06ICdBIEEgQiBBJywKICBzdHlsZTogJ3N3aW5nJywKICBzZWN0aW9uczogeyBCOiB7IHN0eWxlOiAnYm9zc2EnIH0gfQp9KQ" target="_blank" rel="noopener">Open in the editor</a> · <a href="/reference.html#sections">More in the reference</a></p></details>
+<details class="item" id="start-with-an-intro" data-find="start with an intro a number of bars on the first chord, or chords of your own. only says who plays it. beginning count in drums enter the band"><summary>Start with an intro</summary><p>A number of bars on the first chord, or chords of your own. only says who plays it.</p><pre><code>setcpm(120/4)
+
+band('Am7 | D7 | G^7 | C^7', { style: 'funk', intro: { bars: 2, only: 'drums bass' } })</code></pre><p><a href="/#code=c2V0Y3BtKDEyMC80KQoKYmFuZCgnQW03IHwgRDcgfCBHXjcgfCBDXjcnLCB7IHN0eWxlOiAnZnVuaycsIGludHJvOiB7IGJhcnM6IDIsIG9ubHk6ICdkcnVtcyBiYXNzJyB9IH0p" target="_blank" rel="noopener">Open in the editor</a> · <a href="/reference.html#sections">More in the reference</a></p></details>
+<details class="item" id="make-the-band-stop" data-find="make the band stop stops lists bars of the form. there the band hits the first beat and is silent: a place for a fill of yours. break stop time hits silence the band"><summary>Make the band stop</summary><p>stops lists bars of the form. There the band hits the first beat and is silent: a place for a fill of yours.</p><pre><code>setcpm(120/4)
+
+band('Am7 | D7 | G^7 | C^7', { style: 'swing', stops: '4' })</code></pre><p><a href="/#code=c2V0Y3BtKDEyMC80KQoKYmFuZCgnQW03IHwgRDcgfCBHXjcgfCBDXjcnLCB7IHN0eWxlOiAnc3dpbmcnLCBzdG9wczogJzQnIH0p" target="_blank" rel="noopener">Open in the editor</a> · <a href="/reference.html#sections">More in the reference</a></p></details>
+<details class="item" id="make-the-band-end" data-find="make the band end so many times through, then an ending. finish last ending coda the band"><summary>Make the band end</summary><p>So many times through, then an ending.</p><pre><code>setcpm(120/4)
+
+band('Am7 | D7 | G^7 | C^7', { style: 'swing', choruses: 2 })</code></pre><p><a href="/#code=c2V0Y3BtKDEyMC80KQoKYmFuZCgnQW03IHwgRDcgfCBHXjcgfCBDXjcnLCB7IHN0eWxlOiAnc3dpbmcnLCBjaG9ydXNlczogMiB9KQ" target="_blank" rel="noopener">Open in the editor</a> · <a href="/reference.html#band">More in the reference</a></p></details>
+<details class="item" id="get-another-performance-of-the-same-chords" data-find="get another performance of the same chords another seed. the same number always gives the same notes. random variation take different the band"><summary>Get another performance of the same chords</summary><p>Another seed. The same number always gives the same notes.</p><pre><code>setcpm(120/4)
+
+band('Am7 | D7 | G^7 | C^7', { style: 'swing', seed: 7 })</code></pre><p><a href="/#code=c2V0Y3BtKDEyMC80KQoKYmFuZCgnQW03IHwgRDcgfCBHXjcgfCBDXjcnLCB7IHN0eWxlOiAnc3dpbmcnLCBzZWVkOiA3IH0p" target="_blank" rel="noopener">Open in the editor</a> · <a href="/reference.html#band">More in the reference</a></p></details>
+<details class="item" id="see-what-a-style-is-made-of" data-find="see what a style is made of put the cursor in the band and press expand under the code. to give each player a line of its own, press players. expand options groove comping settings the band"><summary>See what a style is made of</summary><p>Put the cursor in the band and press Expand under the code. To give each player a line of its own, press Players.</p><pre><code>setcpm(120/4)
+
+band('Am7 | D7 | G^7 | C^7', { style: 'boogaloo' })</code></pre><p><a href="/#code=c2V0Y3BtKDEyMC80KQoKYmFuZCgnQW03IHwgRDcgfCBHXjcgfCBDXjcnLCB7IHN0eWxlOiAnYm9vZ2Fsb28nIH0p" target="_blank" rel="noopener">Open in the editor</a> · <a href="/reference.html#band">More in the reference</a></p></details></section>
+<section><h2>Notes, scales and chords</h2><details class="item" id="write-notes-as-numbers-of-a-scale" data-find="write notes as numbers of a scale deg( ) counts from 1, and .scale( ) says which scale. 8 is home an octave up, and -7 is the next note down from 1. degrees scale steps solfege notes, scales and chords"><summary>Write notes as numbers of a scale</summary><p>deg( ) counts from 1, and .scale( ) says which scale. 8 is home an octave up, and -7 is the next note down from 1.</p><pre><code>setcpm(100/4)
+
+deg(&quot;1 3 5 8 7 5 3 -7&quot;).scale(&quot;A4:minor&quot;).s(&quot;piano&quot;)</code></pre><p><a href="/#code=c2V0Y3BtKDEwMC80KQoKZGVnKCIxIDMgNSA4IDcgNSAzIC03Iikuc2NhbGUoIkE0Om1pbm9yIikucygicGlhbm8iKQ" target="_blank" rel="noopener">Open in the editor</a> · <a href="/reference.html#deg">More in the reference</a></p></details>
+<details class="item" id="write-a-line-that-follows-the-chords" data-find="write a line that follows the chords the same numbers with .over( ): 1 is the root of each chord, 3 its 3rd. for the chords of a band, give it the band. chord tones arpeggio bass line improvise guide tones notes, scales and chords"><summary>Write a line that follows the chords</summary><p>The same numbers with .over( ): 1 is the root of each chord, 3 its 3rd. For the chords of a band, give it the band.</p><pre><code>setcpm(120/4)
+
+const b = band('Dm7 | G7 | C^7 | A7', { style: 'swing' })
+stack(b.part('drums chords'), deg(&quot;1 3 5 7&quot;).over(b, { from: 'e2' }).s(&quot;band_bass&quot;))</code></pre><p><a href="/#code=c2V0Y3BtKDEyMC80KQoKY29uc3QgYiA9IGJhbmQoJ0RtNyB8IEc3IHwgQ143IHwgQTcnLCB7IHN0eWxlOiAnc3dpbmcnIH0pCnN0YWNrKGIucGFydCgnZHJ1bXMgY2hvcmRzJyksIGRlZygiMSAzIDUgNyIpLm92ZXIoYiwgeyBmcm9tOiAnZTInIH0pLnMoImJhbmRfYmFzcyIpKQ" target="_blank" rel="noopener">Open in the editor</a> · <a href="/reference.html#over">More in the reference</a></p></details>
+<details class="item" id="change-the-key" data-find="change the key the home note is in the name of the scale. for anything else, .transpose( ) counts in half steps, and the band has transpose too. transpose modulate notes, scales and chords"><summary>Change the key</summary><p>The home note is in the name of the scale. For anything else, .transpose( ) counts in half steps, and the band has transpose too.</p><pre><code>setcpm(100/4)
+
+deg(&quot;1 2 3 5&quot;).scale(&quot;&lt;C4:major Eb4:major&gt;&quot;).s(&quot;piano&quot;)</code></pre><p><a href="/#code=c2V0Y3BtKDEwMC80KQoKZGVnKCIxIDIgMyA1Iikuc2NhbGUoIjxDNDptYWpvciBFYjQ6bWFqb3I-IikucygicGlhbm8iKQ" target="_blank" rel="noopener">Open in the editor</a> · <a href="/reference.html#deg">More in the reference</a></p></details>
+<details class="item" id="bring-in-a-tune-in-abc" data-find="bring in a tune in abc paste it between the two signs after abc. one bar is one cycle, and the band can play its chord symbols. notation melody import sheet notes, scales and chords"><summary>Bring in a tune in ABC</summary><p>Paste it between the two signs after abc. One bar is one cycle, and the band can play its chord symbols.</p><pre><code>setcpm(120/4)
+
+const tune = abc`M:4/4
+L:1/4
+K:G
+&quot;G&quot;G A B d | &quot;C&quot;e d c A | &quot;D7&quot;F A d c | &quot;G&quot;B G G2 |`
+stack(tune.s(&quot;piano&quot;), band(tune, { style: 'folk' }))</code></pre><p><a href="/#code=c2V0Y3BtKDEyMC80KQoKY29uc3QgdHVuZSA9IGFiY2BNOjQvNApMOjEvNApLOkcKIkciRyBBIEIgZCB8ICJDImUgZCBjIEEgfCAiRDciRiBBIGQgYyB8ICJHIkIgRyBHMiB8YApzdGFjayh0dW5lLnMoInBpYW5vIiksIGJhbmQodHVuZSwgeyBzdHlsZTogJ2ZvbGsnIH0pKQ" target="_blank" rel="noopener">Open in the editor</a> · <a href="/reference.html#abc">More in the reference</a></p></details></section>
+<section><h2>Sound</h2><details class="item" id="put-any-sound-through-a-pedal" data-find="put any sound through a pedal several go one after another. a knob you leave out stays where the pedal has it. effect reverb delay distortion sound"><summary>Put any sound through a pedal</summary><p>Several go one after another. A knob you leave out stays where the pedal has it.</p><pre><code>setcpm(100/4)
+
+note(&quot;&lt;[a2,e3] [f2,c3]&gt;*2&quot;).s(&quot;crunch&quot;)
+  .pedal(&quot;drive&quot;, { model: &quot;klon&quot; })
+  .pedal(&quot;tworooms&quot;)</code></pre><p><a href="/#code=c2V0Y3BtKDEwMC80KQoKbm90ZSgiPFthMixlM10gW2YyLGMzXT4qMiIpLnMoImNydW5jaCIpCiAgLnBlZGFsKCJkcml2ZSIsIHsgbW9kZWw6ICJrbG9uIiB9KQogIC5wZWRhbCgidHdvcm9vbXMiKQ" target="_blank" rel="noopener">Open in the editor</a> · <a href="/reference.html#pedals">More in the reference</a></p></details>
+<details class="item" id="make-a-knob-move-by-itself" data-find="make a knob move by itself a knob takes a pattern: one value each bar between &lt; and &gt;. automation change sweep sound"><summary>Make a knob move by itself</summary><p>A knob takes a pattern: one value each bar between &lt; and &gt;.</p><pre><code>setcpm(100/4)
+
+note(&quot;a2*4&quot;).s(&quot;sawtooth&quot;).gain(.5).amp(&quot;rock&quot;, { drive: &quot;&lt;.1 .4 .7 1&gt;&quot; })</code></pre><p><a href="/#code=c2V0Y3BtKDEwMC80KQoKbm90ZSgiYTIqNCIpLnMoInNhd3Rvb3RoIikuZ2FpbiguNSkuYW1wKCJyb2NrIiwgeyBkcml2ZTogIjwuMSAuNCAuNyAxPiIgfSk" target="_blank" rel="noopener">Open in the editor</a> · <a href="/reference.html#amps">More in the reference</a></p></details>
+<details class="item" id="use-one-sound-again-and-again" data-find="use one sound again and again give it a name with rig( ), then write .rig( ). press keep under the code to have it in your other pieces too. preset save favorite reuse patch sound"><summary>Use one sound again and again</summary><p>Give it a name with rig( ), then write .rig( ). Press Keep under the code to have it in your other pieces too.</p><pre><code>setcpm(100/4)
+
+rig('warm', (x) =&gt; x.s(&quot;sawtooth&quot;).lpf(900).amp(&quot;tweed&quot;).room(.3))
+
+low: note(&quot;a2 e3&quot;).rig(&quot;warm&quot;).gain(.5)
+
+high: note(&quot;&lt;c5 b4&gt;&quot;).rig(&quot;warm&quot;).gain(.3)</code></pre><p><a href="/#code=c2V0Y3BtKDEwMC80KQoKcmlnKCd3YXJtJywgKHgpID0-IHgucygic2F3dG9vdGgiKS5scGYoOTAwKS5hbXAoInR3ZWVkIikucm9vbSguMykpCgpsb3c6IG5vdGUoImEyIGUzIikucmlnKCJ3YXJtIikuZ2FpbiguNSkKCmhpZ2g6IG5vdGUoIjxjNSBiND4iKS5yaWcoIndhcm0iKS5nYWluKC4zKQ" target="_blank" rel="noopener">Open in the editor</a> · <a href="/reference.html#rigs">More in the reference</a></p></details>
+<details class="item" id="hear-what-sounds-there-are" data-find="hear what sounds there are open sounds above this list and press the triangle beside any of them. + puts its name in the code. browse list instruments samples sound"><summary>Hear what sounds there are</summary><p>Open Sounds above this list and press the triangle beside any of them. + puts its name in the code.</p><pre><code>setcpm(100/4)
+
+s(&quot;marimba&quot;).note(&quot;c4 e4 g4 c5&quot;)</code></pre><p><a href="/#code=c2V0Y3BtKDEwMC80KQoKcygibWFyaW1iYSIpLm5vdGUoImM0IGU0IGc0IGM1Iik" target="_blank" rel="noopener">Open in the editor</a></p></details></section>
+<section><h2>The form of a piece</h2><details class="item" id="make-a-part-enter-later" data-find="make a part enter later .mask( ) switches a layer off and on: 0 is silent, 1 plays, and !4 means four bars of it. bring in layer arrangement build the form of a piece"><summary>Make a part enter later</summary><p>.mask( ) switches a layer off and on: 0 is silent, 1 plays, and !4 means four bars of it.</p><pre><code>setcpm(100/4)
+
+drums: s(&quot;bd hh sd hh&quot;)
+
+bass: note(&quot;a1 a1 e1 g1&quot;).s(&quot;sawtooth&quot;).lpf(400).gain(.5).mask(&quot;&lt;0!2 1!6&gt;&quot;)</code></pre><p><a href="/#code=c2V0Y3BtKDEwMC80KQoKZHJ1bXM6IHMoImJkIGhoIHNkIGhoIikKCmJhc3M6IG5vdGUoImExIGExIGUxIGcxIikucygic2F3dG9vdGgiKS5scGYoNDAwKS5nYWluKC41KS5tYXNrKCI8MCEyIDEhNj4iKQ" target="_blank" rel="noopener">Open in the editor</a></p></details>
+<details class="item" id="play-one-part-and-then-another" data-find="play one part and then another arrange( ) takes pairs: how many bars, and what plays. section order verse chorus sequence the form of a piece"><summary>Play one part and then another</summary><p>arrange( ) takes pairs: how many bars, and what plays.</p><pre><code>setcpm(100/4)
+
+tune: arrange(
+  [2, deg(&quot;1 3 5 3&quot;)],
+  [2, deg(&quot;8 7 5 3&quot;)]
+).scale(&quot;A4:minor&quot;).s(&quot;piano&quot;)</code></pre><p><a href="/#code=c2V0Y3BtKDEwMC80KQoKdHVuZTogYXJyYW5nZSgKICBbMiwgZGVnKCIxIDMgNSAzIildLAogIFsyLCBkZWcoIjggNyA1IDMiKV0KKS5zY2FsZSgiQTQ6bWlub3IiKS5zKCJwaWFubyIp" target="_blank" rel="noopener">Open in the editor</a></p></details>
+<details class="item" id="play-two-layers-at-once" data-find="play two layers at once give each a name and a colon. put _ before the name to silence it. together stack simultaneous tracks the form of a piece"><summary>Play two layers at once</summary><p>Give each a name and a colon. Put _ before the name to silence it.</p><pre><code>setcpm(100/4)
+
+drums: s(&quot;bd hh sd hh&quot;)
+
+melody: deg(&quot;1 3 5 3&quot;).scale(&quot;A4:minor&quot;).s(&quot;piano&quot;)</code></pre><p><a href="/#code=c2V0Y3BtKDEwMC80KQoKZHJ1bXM6IHMoImJkIGhoIHNkIGhoIikKCm1lbG9keTogZGVnKCIxIDMgNSAzIikuc2NhbGUoIkE0Om1pbm9yIikucygicGlhbm8iKQ" target="_blank" rel="noopener">Open in the editor</a></p></details></section>
+<section><h2>Practice</h2><details class="item" id="practice-something-at-rising-tempos" data-find="practice something at rising tempos practice( ) plays the steps in order and stops by itself. bpm with two numbers speeds up on the way. faster metronome speed up slow loop exercise practice"><summary>Practice something at rising tempos</summary><p>practice( ) plays the steps in order and stops by itself. bpm with two numbers speeds up on the way.</p><pre><code>practice((p) =&gt; {
+  p.countIn(1)
+  for (let bpm = 80; bpm &lt;= 120; bpm += 20) {
+    p.play(deg(&quot;1 2 3 5&quot;).scale(&quot;C4:major&quot;).s(&quot;piano&quot;), { bpm, times: 2, bars: 1 })
+    p.rest(1, { click: true })
+  }
+})</code></pre><p><a href="/#code=cHJhY3RpY2UoKHApID0-IHsKICBwLmNvdW50SW4oMSkKICBmb3IgKGxldCBicG0gPSA4MDsgYnBtIDw9IDEyMDsgYnBtICs9IDIwKSB7CiAgICBwLnBsYXkoZGVnKCIxIDIgMyA1Iikuc2NhbGUoIkM0Om1ham9yIikucygicGlhbm8iKSwgeyBicG0sIHRpbWVzOiAyLCBiYXJzOiAxIH0pCiAgICBwLnJlc3QoMSwgeyBjbGljazogdHJ1ZSB9KQogIH0KfSk" target="_blank" rel="noopener">Open in the editor</a> · <a href="/reference.html#practice">More in the reference</a></p></details>
+<details class="item" id="play-along-without-the-chords" data-find="play along without the chords leave out the player you want to be. minus one backing track jam practice"><summary>Play along without the chords</summary><p>Leave out the player you want to be.</p><pre><code>practice((p) =&gt; {
+  p.countIn(1)
+  p.play(band('Am7 | D7 | G^7 | C^7', { style: 'swing', rest: 'chords' }), { bpm: 110, bars: 4, times: 4 })
+})</code></pre><p><a href="/#code=cHJhY3RpY2UoKHApID0-IHsKICBwLmNvdW50SW4oMSkKICBwLnBsYXkoYmFuZCgnQW03IHwgRDcgfCBHXjcgfCBDXjcnLCB7IHN0eWxlOiAnc3dpbmcnLCByZXN0OiAnY2hvcmRzJyB9KSwgeyBicG06IDExMCwgYmFyczogNCwgdGltZXM6IDQgfSkKfSk" target="_blank" rel="noopener">Open in the editor</a> · <a href="/reference.html#practice">More in the reference</a></p></details></section>
+<section><h2>Keeping and sharing</h2><details class="item" id="take-the-parts-into-a-daw" data-find="take the parts into a daw tick &quot;each part too&quot; beside record. you get a file for each layer and each player, all of one length, to put at bar 1. set the daw to the tempo it names. stems export wav files mix tracks download keeping and sharing"><summary>Take the parts into a DAW</summary><p>Tick &quot;each part too&quot; beside Record. You get a file for each layer and each player, all of one length, to put at bar 1. Set the DAW to the tempo it names.</p><pre><code>setcpm(120/4)
+
+band('Am7 | D7 | G^7 | C^7', { style: 'funk', choruses: 2 })</code></pre><p><a href="/#code=c2V0Y3BtKDEyMC80KQoKYmFuZCgnQW03IHwgRDcgfCBHXjcgfCBDXjcnLCB7IHN0eWxlOiAnZnVuaycsIGNob3J1c2VzOiAyIH0p" target="_blank" rel="noopener">Open in the editor</a> · <a href="/reference.html#record">More in the reference</a></p></details>
+<details class="item" id="record-what-i-hear" data-find="record what i hear set the number of bars and press record. it plays from the top and gives you a wav file. save audio wav export download keeping and sharing"><summary>Record what I hear</summary><p>Set the number of bars and press Record. It plays from the top and gives you a WAV file.</p><pre><code>setcpm(100/4)
+
+deg(&quot;1 3 5 3&quot;).scale(&quot;A4:minor&quot;).s(&quot;piano&quot;).room(.4)</code></pre><p><a href="/#code=c2V0Y3BtKDEwMC80KQoKZGVnKCIxIDMgNSAzIikuc2NhbGUoIkE0Om1pbm9yIikucygicGlhbm8iKS5yb29tKC40KQ" target="_blank" rel="noopener">Open in the editor</a> · <a href="/reference.html#record">More in the reference</a></p></details>
+<details class="item" id="send-a-piece-to-somebody" data-find="send a piece to somebody press copy link. the link holds the code, and the rigs of yours that it uses. share save url keeping and sharing"><summary>Send a piece to somebody</summary><p>Press Copy link. The link holds the code, and the rigs of yours that it uses.</p><pre><code>setcpm(100/4)
+
+note(&quot;c4 e4 g4 c5&quot;).s(&quot;piano&quot;)</code></pre><p><a href="/#code=c2V0Y3BtKDEwMC80KQoKbm90ZSgiYzQgZTQgZzQgYzUiKS5zKCJwaWFubyIp" target="_blank" rel="noopener">Open in the editor</a></p></details></section></main>
+<script>
+const find = document.getElementById('find'), all = [...document.querySelectorAll('.item')];
+find.oninput = () => { const words = find.value.toLowerCase().split(/\s+/).filter((w) => w && !/^(how|do|i|to|a|the)$/.test(w)); let n = 0; for (const e of all) { e.hidden = !words.every((w) => e.dataset.find.includes(w)); if (!e.hidden) n++; } for (const e of all) e.open = words.length > 0 && n <= 2 && !e.hidden; for (const s of document.querySelectorAll('section')) s.hidden = ![...s.querySelectorAll('.item')].some((e) => !e.hidden); document.getElementById('none').hidden = n > 0; };
+const go = () => { const e = document.getElementById(location.hash.slice(1)); if (e?.matches('.item')) { e.open = true; e.scrollIntoView(); } }; addEventListener('hashchange', go); go();
+</script></body></html>

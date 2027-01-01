@@ -5,7 +5,7 @@ import { catalog, KINDS, soundItems } from './catalog.js';
 import { styleCard } from './band.js';
 import { pedalCard } from './pedal-list.js';
 
-const PAGE = 40, KEY = 'explore';
+const PAGE = 40, KEY = new URLSearchParams(location.search).has('lesson') ? 'explore-lesson' : 'explore'; // a lesson, or listen.html, leaves the app's own panel as it was
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const button = (text, fn, cls, label) => { const b = el('button', cls, text); b.type = 'button'; b.onclick = fn; if (label) { b.setAttribute('aria-label', label); b.title = label; } return b; };
 

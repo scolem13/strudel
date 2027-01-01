@@ -17,7 +17,7 @@
   .v-bar, .v-chips { display: flex; flex-wrap: wrap; gap: .4rem 1rem; align-items: center; } .v-bar select { font: inherit; background: #2b3038; color: inherit; border: 1px solid #4a505a; border-radius: 6px; }
   .v-chip { background: #2b3038; border-radius: 6px; padding: .2rem .6rem; margin-top: .4rem; } .v-chip button { padding: .05rem .5rem; margin-left: .3rem; }
   .v-note, .v-small { margin: .4rem 0; font-size: 13px; color: #aab0b8; } [hidden] { display: none !important; }
-  #ambient-bar { margin: 0; padding: .3rem .8rem; background: #2b3038; } #ambient-bar[hidden] { display: none; }
+  .code-bar { margin: 0; padding: .3rem .8rem; background: #2b3038; }
   #ambient-now { padding: .5rem .8rem; background: #2b3038; } #ambient-now strong { color: #7fd6ca; font-size: 1.1rem; } #ambient-box { padding: .5rem .8rem; border-top: 1px solid #3a4048; } #ambient iframe { width: 100%; height: 75vh; border: 0; border-radius: 6px; margin-top: .5rem; background: #faf8f3; } #ambient table { font-size: 13px; } #ambient td, #ambient th { text-align: left; vertical-align: top; padding: .1rem .8rem .1rem 0; } #ambient > button { margin-top: .4rem; }
   #session { padding: .5rem .8rem; background: #2b3038; } #session strong { color: #e2b866; font-size: 1.1rem; } #session progress { display: block; width: 100%; height: 6px; margin-top: .4rem; accent-color: #e2b866; } #session[hidden] { display: none; }
   #vim-mode { min-width: 5rem; color: #e2b866; } header label { white-space: nowrap; }
@@ -61,13 +61,14 @@
   <button id="play" disabled>Play</button><button id="stop">Stop</button><button id="share">Copy link</button>
   <label title="Space Space plays or updates, Space p plays, Space s stops, Space u updates, jk leaves insert mode or a selection, vv selects the line, gcc switches a line off or on, gc the selected lines. :w and :q also play and stop."><input type="checkbox" id="vim"> Vim keys</label><code id="vim-mode"></code>
   <label title="While you type, a list opens with what can go there. Ctrl+n and Ctrl+p or the arrows move, Enter or Tab takes one, Esc closes it. Alt+/ or Ctrl+Space opens it at any time; with vim keys so do n in normal mode and Ctrl+n in insert mode."><input type="checkbox" id="suggest"> Suggestions</label>
+  <a href="/how.html" target="_blank" rel="noopener">How do I…?</a>
   <a href="/reference.html" target="_blank" rel="noopener">Reference</a>
   <a href="https://strudel.cc/workshop/getting-started/" target="_blank" rel="noopener">Strudel lessons</a>
-  <span id="rec-box" hidden><button id="rec">Record</button> <label><input id="bars" type="number" min="1" max="200" value="16"> bars</label></span>
+  <span id="rec-box"><button id="rec">Record</button> <label><input id="bars" type="number" min="1" max="200" value="16"> bars</label> <label title="Also a file for each layer and each player of the band, to mix them in a DAW"><input type="checkbox" id="each"> each part too</label></span>
   <span id="msg" role="status"></span>
 </header>
 <main>
-  <div id="code-side"><div id="editor"></div><p id="ambient-bar" hidden></p><div id="split-row" class="split" role="separator" tabindex="0" aria-orientation="horizontal" aria-label="Height of the code"></div><p id="take" hidden><audio id="take-play" controls></audio> <a id="take-save" download="my-piece.wav">Save the recording</a></p><section id="session" aria-label="Practice session" hidden></section><section id="ambient-now" aria-label="Ambient program" hidden></section></div>
+  <div id="code-side"><div id="editor"></div><p id="ambient-bar" class="code-bar" hidden></p><p id="band-bar" class="code-bar" hidden></p><p id="rig-bar" class="code-bar" hidden></p><div id="split-row" class="split" role="separator" tabindex="0" aria-orientation="horizontal" aria-label="Height of the code"></div><p id="take" hidden><audio id="take-play" controls></audio> <a id="take-save" download="my-piece.wav">Save the recording</a> <span id="take-parts"></span></p><section id="session" aria-label="Practice session" hidden></section><section id="ambient-now" aria-label="Ambient program" hidden></section></div>
   <div id="split-col" class="split" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Width of the code"></div>
   <aside id="see-side" aria-label="Help, grid and notation"><div id="help-box"><section id="help" aria-label="Help for the code at the cursor"></section><div id="split-help" class="split" role="separator" tabindex="0" aria-orientation="horizontal" aria-label="Height of the help window"></div></div><section id="map" aria-label="Map of the whole piece" hidden></section><section id="view" aria-label="What is playing"></section></aside>
   <div id="find-side"><details id="explore" open><summary>Explore sounds, effects, rhythms and forms</summary></details><details id="ambient-box"><summary>Ambient Generator</summary><div id="ambient"></div></details></div>

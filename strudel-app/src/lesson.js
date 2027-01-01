@@ -2,6 +2,7 @@
 // lesson.js: the app as a composing tool inside a lesson, at ?lesson=1. Fewer controls, mistakes explained in plain words (also the silent
 // ones: a sound or a scale that does not exist), a map of the whole piece, and a recording of so many bars to keep.
 import { Pattern, isPattern } from '@strudel/core';
+import { endStems, startStems } from './stems.js';
 import { getAudioContext, getSuperdoughAudioController, soundMap } from '@strudel/webaudio';
 
 export const LESSON = new URLSearchParams(location.search).has('lesson');
@@ -9,7 +10,7 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 
 // ---- layers:   drums: s("bd")   becomes   s("bd").p('drums'); each note is told the name on the way
 Pattern.prototype.inLayer = function (layer) { return this.withValue((v) => (v && typeof v === 'object' ? { ...v, layer } : v)); };
-export const named = (transpiler) => (code, options) => { const r = transpiler(code, options); return { ...r, output: r.output.replace(/\.p\((['"])(\w+)\1\)/g, (all, q, n) => `.inLayer(${q}${n}${q})${all}`) }; };
+export const named = (transpiler) => (code, options) => { const r = transpiler(code, options); let k = 0; return { ...r, output: r.output.replace(/\.p\((['"])(\w+|\$)\1\)/g, (all, q, n) => (n === '$' && LESSON ? all : `.inLayer(${q}${n === '$' ? 'line ' + ++k : n}${q})${all}`)) }; };
 const layersIn = (code) => [...code.matchAll(/^([a-zA-Z]\w*)\s*:/gm)].map((m) => m[1]);
 
 // ---- mistakes
@@ -40,14 +41,14 @@ export function explain(message, code) {
   if ((m = /\((\d+):\d+\)/.exec(message) || /at line (\d+)/.exec(message))) return `Line ${m[1]} cannot be read. Look for a missing comma, dot or bracket, or press Undo (Ctrl or Cmd and Z).`;
   return message;
 }
-const TAUGHT = 'gain amp lpf hpf room roomsize delay pan transpose add mul rev slow fast struct degradeBy lastOf mask scale note part sometimes'.split(' ');
+const TAUGHT = 'gain over rig amp lpf hpf room roomsize delay pan transpose add mul rev slow fast struct degradeBy lastOf mask scale note part sometimes'.split(' ');
 const sounds = () => Object.keys(soundMap.get()), names = () => { const out = []; for (const k in Pattern.prototype) out.push(k); return [...new Set([...out, ...Object.getOwnPropertyNames(Pattern.prototype)])].filter((k) => /^[a-z]\w+$/.test(k)); };
 // what runs without an error and is still silent
 export function silent(pattern, code) {
   const haps = isPattern(pattern) ? pattern.queryArc(0, 64).filter((h) => h.hasOnset() && h.value && typeof h.value === 'object') : [], known = new Set(sounds());
   for (const h of haps) { const s = h.value.s; if (typeof s === 'string' && !known.has(s.toLowerCase()) && !/^[~\-_]$/.test(s)) return `There is no sound called "${s}".${meant(near(s, known))}`; const n = h.value.note; if (typeof n === 'string' && !/^[a-g][#bsf]*-?\d*$/i.test(n) && isNaN(n)) return `"${n}" is not a note. Notes go from a to g, with a number for how high: c4`; }
   const scale = [...code.matchAll(/\.scale\("([^"<\[]*)"\)/g)].find((x) => !/^[A-Ga-g][#b]?\d?(:[a-z0-9]+)+$/.test(x[1])); if (scale) return `"${scale[1]}" is not a scale. Write the home note, a colon and the kind: A4:minor`;
-  if (/\bdeg\(/.test(code) && !/\.(scale|voicing)\(/.test(code)) return 'deg( ) needs a scale after it, such as .scale("A4:minor")';
+  if (/\bdeg\(/.test(code) && !/\.(scale|voicing|over)\(/.test(code)) return 'deg( ) needs a scale after it, such as .scale("A4:minor"), or chords: .over(\'Dm7 | G7\')';
   const heard = new Set(haps.map((h) => h.value.layer)), empty = layersIn(code).find((n) => !heard.has(n)); if (empty) return `${empty} has no notes. Check the words inside its quotation marks${/\.scale\(/.test(code) ? ', and the name of its scale' : ''}.`;
   return null;
 }
@@ -71,21 +72,25 @@ export function createMap({ box, bars }) {
 const TAP = `registerProcessor('lesson-tap', class extends AudioWorkletProcessor { process([i]) { this.port.postMessage([currentTime, (i[0] || new Float32Array(128)).slice(), (i[1] || i[0] || new Float32Array(128)).slice()]); return true; } });`;
 let tapReady = null;
 export const recorder = { limit: null, start: null, busy: false, may: (hap, t, cps) => { const r = recorder; if (r.limit == null) return true; const b = hap.whole.begin.valueOf(); r.start ??= { t: t - b / cps, cps }; return b < r.limit - 1e-6; } };
-export async function record({ bars, play, stop, tell }) {
+// each: also every part by itself (stems.js) -> parts: [{ name, blob, left, right }]
+export async function record({ bars, play, stop, tell, each }) {
   const r = recorder, ctx = getAudioContext(), wait = (ms) => new Promise((ok) => setTimeout(ok, ms)); if (r.busy) return null; r.busy = true; r.cancelled = false; let tap, out;
   try {
     stop(); await wait(500); await (tapReady ??= ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([TAP], { type: 'text/javascript' })))); 
-    out = getSuperdoughAudioController().output.destinationGain; tap = new AudioWorkletNode(ctx, 'lesson-tap', { numberOfOutputs: 0, channelCount: 2, channelCountMode: 'explicit' }); const got = []; tap.port.onmessage = (e) => got.push(e.data); out.connect(tap);
+    out = getSuperdoughAudioController().output.destinationGain; tap = new AudioWorkletNode(ctx, 'lesson-tap', { numberOfOutputs: 0, channelCount: 2, channelCountMode: 'explicit' }); const got = [], parts = new Map(); tap.port.onmessage = (e) => got.push(e.data); out.connect(tap);
+    if (each) startStems((name) => { const t = new AudioWorkletNode(ctx, 'lesson-tap', { numberOfOutputs: 0, channelCount: 2, channelCountMode: 'explicit' }), list = []; t.port.onmessage = (e) => list.push(e.data); parts.set(name, list); return t; });
     r.limit = bars; r.start = null; if (!(await play())) return null; for (let i = 0; !r.start && i < 60; i++) await wait(50); if (!r.start) return null;
     const { t, cps } = r.start, end = t + bars / cps; while (ctx.currentTime < end + 3) { if (r.cancelled) return null; tell(Math.min(bars, Math.max(1, Math.ceil((ctx.currentTime - t) * cps))), bars); await wait(150); }
-    stop(); return wav(got, t, end, ctx.sampleRate);
-  } finally { r.limit = null; r.busy = false; if (tap) { out.disconnect(tap); tap.port.onmessage = null; } }
+    stop(); await wait(60); return wav(got, t, end, ctx.sampleRate, parts, cps);
+  } finally { if (each) for (const t of (endStems() || new Map()).values()) t.port.onmessage = null; r.limit = null; r.busy = false; if (tap) { out.disconnect(tap); tap.port.onmessage = null; } }
 }
-function wav(got, t, end, rate) { // from the first beat to the end of the last sound
-  const blocks = got.filter((b) => b[0] >= t - .02), loud = (b) => { let m = 0; for (const c of [b[1], b[2]]) for (const v of c) m = Math.max(m, Math.abs(v)); return m; }; let last = blocks.length; while (last && blocks[last - 1][0] > end && loud(blocks[last - 1]) < 1e-3) last--;
-  const use = blocks.slice(0, last), peak = Math.max(1e-9, ...use.map(loud)), g = peak > .98 ? .98 / peak : 1, n = use.length * 128, d = new DataView(new ArrayBuffer(44 + n * 4)); let p = 0;
-  const str = (s) => { for (const c of s) d.setUint8(p++, c.charCodeAt(0)); }, u32 = (x) => { d.setUint32(p, x, true); p += 4; }, u16 = (x) => { d.setUint16(p, x, true); p += 2; };
-  str('RIFF'); u32(36 + n * 4); str('WAVEfmt '); u32(16); u16(1); u16(2); u32(rate); u32(rate * 4); u16(4); u16(16); str('data'); u32(n * 4);
-  for (const b of use) for (let i = 0; i < 128; i++) for (const c of [b[1], b[2]]) { d.setInt16(p, Math.max(-1, Math.min(1, c[i] * g)) * 32767, true); p += 2; }
-  return { blob: new Blob([d], { type: 'audio/wav' }), seconds: n / rate, peak };
+function wav(got, t, end, rate, parts, cps) { // from the first beat to the end of the last sound; the parts are as long as the whole, and turned down with it
+  const blocks = got.filter((b) => b[0] >= t - .02 && b[0] < end + 3), loud = (b) => { let m = 0; for (const c of [b[1], b[2]]) for (const v of c) m = Math.max(m, Math.abs(v)); return m; }; let last = blocks.length; while (last && blocks[last - 1][0] > end && loud(blocks[last - 1]) < 1e-3) last--;
+  const use = blocks.slice(0, last), most = (list) => list.reduce((a, b) => Math.max(a, loud(b)), 1e-9), peak = most(use), from = use[0]?.[0] ?? t, n = use.length * 128, own = [...parts].map(([name, list]) => ({ name, list: list.filter((b) => b[0] >= from - 1e-6 && b[0] < from + n / rate - 1e-6) })).filter((p) => most(p.list) > 1e-4), top = Math.max(peak, ...own.map((p) => most(p.list))), g = top > .98 ? .98 / top : 1;
+  const sides = (list) => { const L = new Float32Array(n), R = new Float32Array(n); for (const b of list) { const k = Math.round((b[0] - from) * rate); if (k >= 0 && k + 128 <= n) { L.set(b[1].map((x) => x * g), k); R.set(b[2].map((x) => x * g), k); } } return [L, R]; };
+  const all = sides(use); return { blob: file(...all, rate), seconds: n / rate, peak, rate, cps, parts: own.map((p) => { const [left, right] = sides(p.list); return { name: p.name, left, right, blob: file(left, right, rate) }; }) };
+}
+function file(L, R, rate) {
+  const n = L.length, d = new DataView(new ArrayBuffer(44 + n * 4)); let p = 0; const str = (s) => { for (const c of s) d.setUint8(p++, c.charCodeAt(0)); }, u32 = (x) => { d.setUint32(p, x, true); p += 4; }, u16 = (x) => { d.setUint16(p, x, true); p += 2; };
+  str('RIFF'); u32(36 + n * 4); str('WAVEfmt '); u32(16); u16(1); u16(2); u32(rate); u32(rate * 4); u16(4); u16(16); str('data'); u32(n * 4); for (let i = 0; i < n; i++) for (const c of [L, R]) { d.setInt16(p, Math.max(-1, Math.min(1, c[i])) * 32767, true); p += 2; } return new Blob([d], { type: 'audio/wav' });
 }
