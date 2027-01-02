@@ -33,7 +33,7 @@ import { registerShapes } from './shapes.js';
 import * as ampTools from './amps.js';
 import { createSplits } from './split.js';
 import { vimKeys } from './vim.js';
-import { createHelp, helping } from './help.js';
+import { createHelp, helping, suggestHere } from './help.js';
 import { knowSounds, reference } from './knows.js';
 import { StateEffect } from '@codemirror/state';
 import { folding } from './fold.mjs';
@@ -120,7 +120,7 @@ const explore = createExplore({ box: $('explore'), onPick: put1, onHear: hear, o
 createAmbientPanel({ box: $('ambient'), now: $('ambient-now'), onPick: (text) => { mirror.insertCode(text, mirror.getCursorLocation()); mirror.editor.focus(); }, onEnd: () => { if (started()) mirror.stop(); } });
 if (!LESSON) mirror.prebaked.then(() => { if (!ambientTools.ambientInfo().w) return; const moved = expandTools.createExpandBar({ box: $('ambient-bar'), view: mirror.editor, say, started: () => started() && !trial }); mirror.editor.dispatch({ effects: StateEffect.appendConfig.of(EditorView.updateListener.of((u) => { if (u.docChanged || u.selectionSet) moved(); })) }); });
 if (!LESSON) mirror.prebaked.then(() => { const moved = [...(bandTools.hasBand() ? [createBandBar({ box: $('band-bar'), view: mirror.editor, say, started: () => started() && !trial })] : []), createRigBar({ box: $('rig-bar'), view: mirror.editor, say, changed: () => help?.draw() })]; mirror.editor.dispatch({ effects: StateEffect.appendConfig.of(EditorView.updateListener.of((u) => { if (u.docChanged || u.selectionSet) moved.forEach((f) => f()); })) }); });
-const vimSwitch = vimKeys({ mirror, box: $('vim'), mode: $('vim-mode'), does: { play: () => play(), stop: () => stop(), update: () => update() } });
+const vimSwitch = vimKeys({ mirror, box: $('vim'), mode: $('vim-mode'), say, does: { play: () => play(), stop: () => stop(), update: () => update(), suggest: () => { if (!suggestHere(mirror.editor)) say('Nothing to suggest here.'); } } });
 
 let help = null; // not in a lesson, where the editor is a small one beside the text
 if (!LESSON) { help = createHelp({ box: $('help'), view: mirror.editor, toggle: $('suggest'), onHear: (x) => hear(x) }); mirror.editor.dispatch({ effects: StateEffect.appendConfig.of(helping(() => help)) }); mirror.prebaked.then(() => help.draw()); }

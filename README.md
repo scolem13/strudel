@@ -14,8 +14,9 @@ License: AGPL-3.0-or-later (`LICENSE`), except files that say otherwise. The por
 
 ## Help while writing
 - **The help window** (top right, above the grid) follows the cursor: what a function does, a pedal's knobs with their ranges, a sound, a sign in the quotation marks. Its words come from the lists the app plays from (`src/knows.js`), so a new pedal or preset needs no more work. `src/context.js` finds out what the cursor is on. Drag the line under it to resize it.
-- **Suggestions** open at the cursor while typing: Ctrl+n and Ctrl+p or the arrows move, Enter or Tab takes one, Esc closes the list. Ctrl+Space or Alt+/ opens it at any time, and so do vim's Ctrl+n in insert mode and `n` in normal mode (which then no longer repeats a search; `N` still does). The tick box at the top turns them off.
+- **Suggestions** open at the cursor while typing: Ctrl+n and Ctrl+p or the arrows move, Enter or Tab takes one, Esc closes the list. Ctrl+Space or Alt+/ opens it while typing, and so does Ctrl+n with vim keys. In vim's normal mode it is Space then `n`. The tick box at the top turns them off.
 - **Vim keys**: `vv` selects the line; Esc, `jk` or a command leaves the selection. `gcc` switches the line off or on as a comment (`3gcc`: three lines), `gc` the selected lines.
+- **Around, with vim keys on** (`strudel-app/src/surround.js`, after vim-surround, with `s` where that has `ys`): `siw"`, `ss)`, `s$]`, and `s)` on a selection put signs around things; `ds"` takes them off, `cs'"` changes them; `f` is a function (`ssf fast(`, `dsf`, `csf sound(`). vim's own `s` is `cl`. Test part `surround`. All vim keys: `/vim.html`, written by `node scripts/vim-page.mjs` from `strudel-app/src/vimdoc.js` (the test runs its examples). Only in this app's editor, not in the local copy of strudel.cc.
 - Both are off in the lessons' small editor (`?lesson=1`). Tests: `node tests/context.test.mjs`, `node tests/app.cdp.mjs help`.
 
 ## Running it

@@ -3,6 +3,7 @@
 // Run it after a change to the pedals, the band, the ambient presets or the help texts (the app test's part `reference` says when it is out of date).
 // It opens the online copy, so that the page lists the band that everyone has. Every example on the page has been run without a mistake, or this stops.
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url'; import { serve, online } from '../serve.mjs'; import { launch } from '../tests/chrome.mjs';
+import { MOVE, PLAY, SURROUND } from '../strudel-app/src/vimdoc.js';
 const here = path.dirname(fileURLToPath(import.meta.url)), server = await serve(0, online), A = 'http://localhost:' + server.address().port, b = await launch(), S = 'window.StrudelMusic';
 await b.goto(A + '/'); if (!await b.until(`document.getElementById("msg").textContent === "Ready"`, A, 60000)) throw new Error('the app did not load');
 await b.until(`${S}.reference().ambient.presets.length > 5`, A); await b.eval(`${S}.band.loadBand()`, A); const R = await b.eval(`${S}.reference()`, A);
@@ -107,8 +108,8 @@ ${['go', 'change', 'wait'].map((k) => F('ambient.' + k)).join('')}
 <p>Presets: ${R.ambient.presets.map((x) => `<code data-find>${esc(x)}</code>`).join(' ')}</p>
 <h3>Times and notes</h3>${table(['Setting', 'What it does'], [...R.ambient.times, ...R.ambient.more])}
 <details class="item" id="ambient-settings" data-find><summary><strong>All settings</strong> <span>${count(R.ambient.settings.length, 'setting')}</span></summary>${table(['Setting', 'What it is', 'From, to'], R.ambient.settings.map((k) => [k.id, k.name, k.range]))}</details></section>`;
-const keys = `<section id="keys"><h2>Keys</h2>${table(['Key', 'What it does'], [['Ctrl+Enter', 'Play'], ['Ctrl+.', 'Stop'], ['Alt+/, Ctrl+Space', 'Opens the suggestions'], ['n', 'Opens the suggestions, in normal mode (with Vim keys)'], ['Ctrl+n', 'Opens the suggestions, in insert mode (with Vim keys)'], ['Ctrl+n, Ctrl+p', 'Move in the suggestions'], ['Enter, Tab', 'Take one'], ['Esc', 'Closes the suggestions']])}
-<h3>With Vim keys on</h3>${table(['Key', 'What it does'], [['Space Space', 'Plays, or updates what is playing'], ['Space p', 'Plays'], ['Space s', 'Stops'], ['Space u', 'Updates what is playing. When nothing plays, it only checks the code'], ['jk', 'Leaves insert mode or a selection'], ['vv', 'Selects the line'], ['gcc', 'Switches the line off or on. 3gcc: three lines'], ['gc', 'Switches the selected lines off or on'], [':w, :q', 'Play and stop']])}</section>`;
+const keys = `<section id="keys"><h2>Keys</h2>${table(['Key', 'What it does'], [['Ctrl+Enter', 'Play'], ['Ctrl+.', 'Stop'], ['Alt+/, Ctrl+Space', 'Opens the suggestions while you type'], ['Space n', 'Opens the suggestions, in normal mode (with Vim keys)'], ['Ctrl+n', 'Opens the suggestions, in insert mode (with Vim keys)'], ['Ctrl+n, Ctrl+p', 'Move in the suggestions'], ['Enter, Tab', 'Take one'], ['Esc', 'Closes the suggestions']])}
+<h3>With Vim keys on</h3>${table(['Key', 'What it does'], [...PLAY, ...MOVE])}<h3 id="surround">Around: s, with Vim keys on</h3>${table(['Keys', 'What it does', 'Before', 'After'], SURROUND.map((r) => [r.keys, r.what, r.before.replace('^', ''), r.after]))}<p>All the Vim keys, with folding and where they come from, are on <a href="/vim.html">their own page</a>.</p></section>`;
 
 const SECTIONS = [['pedals', 'Pedals'], ['band', 'Band'], ['amps', 'Amps'], ['organ', 'Organ'], ['deg', 'Notes of a scale or chord'], ['rigs', 'Rigs'], ['record', 'Recording'], ['abc', 'Tunes in ABC'], ['practice', 'Practice sessions'], ['ambient', 'Ambient Generator'], ['keys', 'Keys']];
 const html = `<!doctype html>
@@ -123,7 +124,7 @@ code{color:#c3e88d;font-size:.88em;overflow-wrap:anywhere}#bar{position:sticky;t
 </style></head><body>
 <h1>Reference</h1>
 <p>What this app adds to Strudel. The pages of Strudel itself explain the rest: the <a href="https://strudel.cc/workshop/getting-started/">lessons</a>, the <a href="https://strudel.cc/learn/mini-notation/">signs in the quotation marks</a> and the <a href="https://strudel.cc/learn/effects/">effects</a>. In the editor, the help window shows these entries for the word at the cursor.</p>
-<p><a href="/">Back to the editor</a> · <a href="/how.html">How do I…?</a></p>
+<p><a href="/">Back to the editor</a> · <a href="/how.html">How do I…?</a> · <a href="/vim.html">Vim keys</a></p>
 <div id="bar"><input id="find" type="search" placeholder="Find a pedal, a knob, a style..." aria-label="Find on this page"><nav aria-label="Sections">${SECTIONS.map(([id, t]) => `<a href="#${id}">${t}</a>`).join('')}</nav></div>
 <p id="none" role="status" hidden>Nothing here has all of these words.</p>
 <main>${[pedals, band, amps, organ, deg, rigs, recording, abc, practice, ambient, keys].join('\n')}</main>

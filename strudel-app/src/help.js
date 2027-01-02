@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // help.js: the help window above the grid, which follows the cursor, and the suggestions that open at the cursor while typing.
 //   In the list: Ctrl+n and Ctrl+p or the arrows move, Enter or Tab takes one, Esc closes it. Ctrl+Space, Alt+/ or, with vim keys, Ctrl+n while typing opens it.
-//   With vim keys n in normal mode opens it too, behind the letter the cursor is on, and goes on in insert mode (so n no longer repeats a search; N still does).
+//   With vim keys Space n in normal mode opens it too, behind the letter the cursor is on, and goes on in insert mode.
 //   While it is open the window shows the choice under the bar, so the list can be read through.
 // What they say comes from knows.js.
 import { acceptCompletion, autocompletion, closeCompletion, completionStatus, moveCompletionSelection, selectedCompletion, startCompletion } from '@codemirror/autocomplete';
@@ -37,13 +37,14 @@ function source(ctx) {
   if (!ctx.explicit && c.list.some((x) => x.v === typed) && !c.list.some((x) => x.v !== typed && x.v.toLowerCase().startsWith(typed.toLowerCase()))) return null; // it is written out already
   return { from: c.from, to: c.to, filter: true, options: c.list.map((x, i) => ({ label: x.v, detail: short(x.detail), sortText: String(i).padStart(5, '0'), boost: x.ours ? 3 : 0, choice: x, apply: (v, _o, from, to) => put(v, x, from, Math.max(to, c.to), c.called) })) };
 }
+// Space n in vim's normal mode (vim.js): behind the letter the cursor is on, going on in insert mode. false: nothing goes here, and the mode stays
+export function suggestHere(view) {
+  const { state } = view, head = state.selection.main.head; if (!choices(locate(state.doc.toString(), Math.min(head + 1, state.doc.lineAt(head).to)))?.list.length) return false;
+  Vim.handleKey(getCM(view), 'a', 'user'); startCompletion(view); return true;
+}
 function keys(view, e) { // before vim sees them
   if (e.isComposing) return false; const open = completionStatus(view.state) === 'active', ctrl = e.ctrlKey && !e.metaKey && !e.altKey, vim = vimOf(view), typing = !vim || vim.insertMode;
   if ((ctrl && e.code === 'Space') || (e.altKey && !e.ctrlKey && e.code === 'Slash')) return typing && (startCompletion(view) || true);
-  if (e.key === 'n' && vim && !vim.insertMode && !vim.visualMode && !ctrl && !e.metaKey && !e.altKey && !vim.inputState.keyBuffer?.length && !vim.inputState.operator) { // not the n of fn, rn or dn
-    const { state } = view, head = state.selection.main.head; if (!choices(locate(state.doc.toString(), Math.min(head + 1, state.doc.lineAt(head).to)))?.list.length) return true; // nothing goes here: stay in normal mode
-    Vim.handleKey(getCM(view), 'a', 'user'); return startCompletion(view) || true;
-  }
   if (!open) return !!(vim?.insertMode && ctrl && e.key === 'n') && (startCompletion(view) || true);
   if ((ctrl && e.key === 'n') || e.key === 'ArrowDown') return moveCompletionSelection(true)(view) || true; if ((ctrl && e.key === 'p') || e.key === 'ArrowUp') return moveCompletionSelection(false)(view) || true;
   if ((e.key === 'Enter' || e.key === 'Tab') && !e.shiftKey && !ctrl && !e.metaKey && !e.altKey) {
