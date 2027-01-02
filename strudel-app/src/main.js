@@ -249,12 +249,18 @@ const toSite = SITE ? createSite({
     const band = heard.filter((x) => x.of === 'band'), list = band.length ? band : heard, x = list[0]; let notes; try { notes = view.give(bars); } catch (e) { if (!x) throw e; notes = { meter: view.state.meter, bars: 0, abc: null, parts: [], says: [e.message] }; }
     const q = globalThis.NotesAbc.meter(notes.meter).bar / 12; return { ...notes, tempo: Math.round(mirror.repl.scheduler.cps * 60 * q * 100) / 100, chart: x ? { abc: x.text, style: x.style || null, transpose: x.transpose, more: list.some((y) => y.text !== x.text) } : null };
   },
+  untouched: (code) => code === START, write: (code) => { if (started()) mirror.stop(); mirror.setCode(code); say('Your other code is back. Press Play to hear it.'); },
+  bring: async (codeOf, style) => { // the first way of playing the chords that this copy of the band can do
+    await mirror.prebaked; endTrial(); if (started()) mirror.stop(); const before = mirror.code; let last = null;
+    for (const how of [...(style ? ['style', 'band'] : []), 'plain', 'none']) { let code; try { code = codeOf(how); } catch (e) { throw new Error('Strudel could not read it: ' + e.message); } mirror.setCode(code); await update(); last = mirror.repl.state.error; if (!last) { say('Press Play to hear it.'); return; } }
+    mirror.setCode(before); throw new Error('Strudel could not read it: ' + (last.message || last));
+  },
   sound: () => { if (recorder.busy) return say('A recording is going on.'); $('each').checked = true; sendParts.now = true; $('rec').click(); },
 }) : null;
 const sendParts = { now: false };
 if (SITE) { // kept in this browser, unless it came with a link: then your own code stays as it was
-  const linked = !!codeFromLink(); let timer = null, own = !linked; const save = () => { clearTimeout(timer); if (own) keep(mirror.code); };
-  mirror.editor.dispatch({ effects: StateEffect.appendConfig.of(EditorView.updateListener.of((u) => { if (u.docChanged) { clearTimeout(timer); timer = setTimeout(save, 300); } })) }); addEventListener('pagehide', save);
+  const linked = !!codeFromLink(); let timer = null, changed = false; const save = () => { clearTimeout(timer); if (!linked && changed) keep(mirror.code); changed = false; }; // only what was changed here: another tab may have newer code
+  mirror.editor.dispatch({ effects: StateEffect.appendConfig.of(EditorView.updateListener.of((u) => { if (u.docChanged) { changed = true; clearTimeout(timer); timer = setTimeout(save, 300); } })) }); addEventListener('pagehide', save);
 }
 
 // ---- in a lesson: what the student writes goes to the page around the app, which keeps it (and to nobody else)
