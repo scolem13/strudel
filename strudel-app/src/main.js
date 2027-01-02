@@ -291,6 +291,9 @@ if (LESSON) {
 
 createSplits({ main: document.querySelector('main'), editor: $('editor'), col: $('split-col'), row: $('split-row'), help: $('help'), helpRow: $('split-help'), lesson: LESSON, onDone: () => view.draw() });
 if (LESSON) { if (!localStorage.getItem('explore-lesson')) $('explore').open = false; new ResizeObserver(([e]) => document.documentElement.style.setProperty('--head', Math.ceil(e.target.offsetHeight) + 'px')).observe(document.querySelector('header')); }
+// the code has the keyboard from the start, at its first character, so that the vim keys work at once. Not in a lesson (the page around it is being read), and not where that would bring up a keyboard on the screen
+const atCode = () => { const a = document.activeElement; if (LESSON || matchMedia('(pointer: coarse)').matches || (a && a !== document.body)) return; mirror.editor.dispatch({ selection: { anchor: 0 } }); mirror.editor.focus(); };
+atCode(); if (SITE) addEventListener('focus', atCode, { once: true }); // in the site's page the frame is given the keyboard a little later
 say('Loading the sounds…');
 mirror.prebaked.then(() => {
   ready = true; sayReady(); $('play').disabled = false;

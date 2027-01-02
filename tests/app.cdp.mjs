@@ -39,6 +39,7 @@ const run = async (code, wait = 900) => {
 try {
   let r, m;
   if (PART !== 'host' && PART !== 'site') { await b.goto(A + '/'); ck('the app loads', await b.until(`document.getElementById("msg").textContent === "Ready"`, A), await b.eval(`document.getElementById("msg").textContent`, A)); }
+  if (PART !== 'host' && PART !== 'site') ck('the code has the keyboard, at its first character', await b.eval(`document.activeElement.classList.contains('cm-content') && window.StrudelMusic.mirror.editor.state.selection.main.head === 0`, A));
   if (PART !== 'host' && PART !== 'site') await clickOn('#play', A);   // a real click: Chrome keeps audio off until there is one
   if (PART === 'sound') {
   await b.sleep(1500); if (process.env.SHOT) await b.shot(process.env.SHOT + '-app.png');
