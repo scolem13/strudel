@@ -2,7 +2,7 @@
 // browser.js: every sound there is, which set it comes from, and one note of it to hear. The Explore panel lists them.
 import { getAudioContext, initAudio, soundMap, superdough } from '@strudel/webaudio';
 
-const SETS = ['piano', 'vcsl', 'tidal-drum-machines', 'uzu-drumkit', 'uzu-wavetables', 'mridangam', 'dirt'], OURS = ['crunch', 'hammond', 'kick', 'snare', 'hat', 'wt_basic'];
+const SETS = ['piano', 'vcsl', 'tidal-drum-machines', 'uzu-drumkit', 'uzu-wavetables', 'mridangam', 'dirt', 'orchestra', 'musyng'], OURS = ['crunch', 'hammond', 'kick', 'snare', 'hat', 'wt_basic'];
 const kind = (name, d) => (OURS.includes(name) ? 'ours' : name.startsWith('band_') ? 'band' : SETS.includes(d.tag) ? d.tag : d.type === 'soundfont' || /^gm_/.test(name) ? 'soundfont' : 'synth');
 const BAND = /^band_(bass|ebass|piano|epiano|rhodes|wurli|\w*guitar|hammond)$/;
 export function createSounds({ say }) {

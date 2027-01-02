@@ -3,7 +3,7 @@
 // Test it: ONLINE=1 node tests/app.cdp.mjs sound (and rig, pedals, abc, practice, ambient, band, styles, expand, program, explore, examples, heard, shapes).
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url'; import { execFileSync } from 'node:child_process';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), OUT = path.join(ROOT, 'out'), at = (...p) => path.join(ROOT, ...p);
-const SETS = { piano: 'piano', vcsl: 'VCSL', 'uzu-drumkit': 'uzu-drumkit', mridangam: 'mrid' };
+const SETS = { piano: 'piano', vcsl: 'VCSL', 'uzu-drumkit': 'uzu-drumkit', mridangam: 'mrid', orchestra: 'orchestra', musyng: 'musyng' };
 execFileSync('npm', ['run', 'build'], { cwd: at('strudel-app'), stdio: 'inherit' });
 fs.rmSync(OUT, { recursive: true, force: true }); fs.cpSync(at('strudel-app/dist'), OUT, { recursive: true });
 const keep = (f) => path.basename(f) !== '.DS_Store'; fs.cpSync(at('engines'), path.join(OUT, 'engines'), { recursive: true, filter: (f) => keep(f) && !/engines\/band-full(\/|$)/.test(f) });

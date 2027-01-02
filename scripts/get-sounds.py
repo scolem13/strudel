@@ -16,6 +16,10 @@ SETS = {  # name: (folder, where the files are, license as far as we found it)
   'tidal-drum-machines': ('tidal-drum-machines/machines', RAW + 'ritchse/tidal-drum-machines/main/machines/', 'none stated'),
   'vcsl': ('VCSL', RAW + 'sgossner/VCSL/master/', 'Versilian Community Sample Library, CC0'),
 }
+MORE = {  # made by scripts/get-orchestra.mjs
+  'orchestra': ('https://github.com/sgossner/VSCO-2-CE', 'VSCO 2 Community Edition, Versilian Studios, CC0'),
+  'musyng': ('https://github.com/gleitz/midi-js-soundfonts', 'Musyng Kite soundfont, CC BY-SA 3.0: credit needed, and the changed notes under the same license'),
+}
 def get(url, tries=4):
     for i in range(tries):
         try: return urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'local-copy'}), timeout=60).read()
@@ -70,5 +74,5 @@ def main(only):
         if name != 'soundfonts': json.dump(keep(listing), open(os.path.join(ROOT, name + '.json'), 'w'))
         print('DONE', name, done, 'of', len(jobs), 'missing', bad[:3], len(bad), flush=True)
     with open(os.path.join(ROOT, 'SOURCES.md'), 'w') as f:
-        f.write('# Where these sounds come from\n\nA local copy, not published. "None stated" means: ask before hosting it.\n\n| Set | From | License |\n|---|---|---|\n' + ''.join(f'| {n} | {b} | {l} |\n' for n, (_, b, l) in SETS.items()))
+        f.write('# Where these sounds come from\n\nA local copy, not published. "None stated" means: ask before hosting it.\n\n| Set | From | License |\n|---|---|---|\n' + ''.join(f'| {n} | {b} | {l} |\n' for n, (_, b, l) in SETS.items()) + ''.join(f'| {n} | {b} | {l} |\n' for n, (b, l) in MORE.items()))
 os.makedirs(ROOT, exist_ok=True); main(sys.argv[1:])
