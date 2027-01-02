@@ -16,7 +16,7 @@
 import { Fraction, Hap, isPattern, Pattern, pure, stack, TimeSpan, valueToMidi } from '@strudel/core';
 import { getAudioContext, registerSound } from '@strudel/webaudio';
 import { AMPS, bank, strips } from './sounds.js';
-import { meterRead } from './abc.js';
+import { meterRead, charts } from './abc.js';
 
 export const SOUNDS = { bass: ['bass', 'ebass'], chords: ['piano', 'epiano', 'rhodes', 'wurli', 'guitar', 'aguitar', 'nguitar', 'clguitar', 'blguitar', 'twguitar', 'rkguitar', 'hgguitar', 'hammond'] };
 const LAY = { bass: -.006, comp: .008, comp2: .010, drums: 0, congas: .002 }, JITTER = { bass: .003, comp: .004, comp2: .004, drums: .002, congas: .003 }; // player.js: where each player sits, in seconds
@@ -107,7 +107,7 @@ function formOf(chords, o = {}) {
   const parsed = globalThis.TuneChart.parse(text), form = globalThis.BandHarmony.buildForm(parsed, transpose), F = form.length; if (!F || !form.some((b) => b.chords.length)) fail(tune ? 'the tune has no chord symbols, such as "G7" before a note' : 'there are no chords'); const beats = form[0].beats;
   if (form.some((b) => b.beats !== beats || (b.unit || 1) !== 1)) fail('the meter changes in this tune, and one bar is one cycle here: not possible yet'); if (!tune) meterRead.on(meter);
   const starts = form.flatMap((b, i) => (b.section != null ? [i] : [])); if (starts.length && starts[0]) starts.unshift(0); // as the player counts its sections
-  return { tune, parsed, form, meter, beats, transpose, P: tune ? Math.max(tune.period, F) : F, off: tune?.pickup ? 1 : 0, starts, names: starts.map((i) => String(form[i].section ?? '')) }; // a tune with a pickup starts in the second cycle
+  return { tune, text, parsed, form, meter, beats, transpose, P: tune ? Math.max(tune.period, F) : F, off: tune?.pickup ? 1 : 0, starts, names: starts.map((i) => String(form[i].section ?? '')) }; // a tune with a pickup starts in the second cycle
 }
 function chordIn(form, i, beat) { // the chord that sounds at a beat of a bar; none where the chart says N.C.
   const c = form[i]?.chords.filter((x) => x.pos <= beat + 1e-6).at(-1); return c && !c.chord.nc ? c.chord : null; // the engine has carried a held chord into its bar, so an empty one is N.C.
@@ -145,6 +145,7 @@ export function band(chords, o = {}) {
   if (!o || typeof o !== 'object' || isPattern(o)) fail("write band('Dm7 | G7', { style: 'bossa' })");
   const asked = promote(o); o = asked.o; const f = formOf(chords, o), { parsed, form, beats, P, off, transpose } = f, F = form.length, opts = settings(o), seed = o.seed == null ? 1 : Math.round(Number(o.seed)), choruses = o.choruses == null ? 0 : Math.round(Number(o.choruses)), loose = o.loose == null ? 1 : Number(o.loose);
   if (![seed, choruses, loose].every(Number.isFinite) || choruses < 0 || choruses > 200) fail('transpose, seed, choruses and loose are numbers');
+  charts.push({ of: 'band', text: f.text, style: opts.styleId, transpose });
   const { stops, over } = sectionSettings(f, o, opts); if (stops.length) { opts.stops = [...(opts.stops || []), ...stops]; for (const s of Object.values(over)) s.stops = opts.stops; } if (Object.keys(over).length) opts.sectionOverrides = over;
   const intro = introOf(o.intro, f, o), lead = intro ? intro.bars : 0;
   const takes = new Map(), take = (cps) => { // the performance at this tempo, to the nearest ten: the players choose differently when it is fast

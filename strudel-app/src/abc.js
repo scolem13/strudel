@@ -100,12 +100,15 @@ function toPattern(events, period, offset, value) {
 }
 const frac = (x) => Fraction(Math.round(x * GRID * 16)).div(GRID * 16);
 
+// the chords the code has, for a page that wants them (site.js): [{ of: 'band' | 'abc', text, style, transpose }]
+export const charts = [];
 export const meterRead = { on() {} }; // the meter of the last tune read, for the grid and the notation
 export function abc(code, offset) {
   const source = Array.isArray(code) ? (code.raw || code).join('') : String(code), t = readAbc(source);
   const notes = (list) => toPattern(list, t.period, offset, (e) => ({ note: e.note })), all = notes(t.voices.flat());
   all.voice = (n) => { if (!t.voices[n - 1]) throw new Error(`abc: there is no voice ${n}. Voices: ${t.voices.length}`); return notes(t.voices[n - 1]); };
   all.chords = () => { if (!t.chords.length) throw new Error('abc: no chord symbols, such as "G7" before a note'); return toPattern(t.chords, t.period, offset, (e) => ({ chord: e.chord })); };
+  if (t.chords.length) charts.push({ of: 'abc', text: source.trim(), transpose: 0 });
   all.tune = { text: t.text, pickup: t.pickup, period: t.period, meter: t.meter }; all.cpm = t.cpm; meterRead.on(t.meter); return all;
 }
 registerLanguage('abc', { getLocations(code, offset) { // each bar lights as one

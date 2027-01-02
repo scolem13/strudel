@@ -12,7 +12,8 @@ import { PEDALS } from './pedals.js';
 import { addGroove, groove, grooveInfo, grooveNames } from './grooves.js';
 import { rename, swap, unpackIn, usesOf, write } from './unpack.js';
 import { createView } from './view.js';
-import { abc, meterRead } from './abc.js';
+import { abc, charts, meterRead } from './abc.js';
+import { createSite, keep, kept as keptCode, planned, SITE } from './site.js';
 import { deg, scale } from './deg.js';
 import './over.js';
 import * as ambientTools from './ambient.js';
@@ -53,6 +54,7 @@ let ready = false, played = false;
 let ran = null, ours = null; // the code as last run, and as last written by the app itself
 const copies = new Map();
 let trial = null; // the example from the Explore panel that is playing: { name, code, bars }
+let heard = []; // the chords in the code as last run
 let main = null; const shownPattern = () => (trial ? mirror.repl.state.pattern : played ? main : null); // what the grid and the notation show
 let session = null; // the practice session in the code
 let meterTold = null; meterRead.on = (m) => { if (m !== meterTold) view.setMeter(meterTold = m); }; // the ABC's meter goes to the Meter menu once: it can still be changed there
@@ -81,15 +83,15 @@ async function prebake() {
 
 const showSession = createPracticeBar($('session'));
 const mirror = new cm.StrudelMirror({
-  root: $('editor'), initialCode: codeFromLink() || START, pattern: core.silence, transpiler: named(transpiler), prebake,
+  root: $('editor'), initialCode: codeFromLink() || keptCode() || START, pattern: core.silence, transpiler: named(transpiler), prebake,
   onSchedule: (hap, t, cps) => { // a practice session sets the tempo (Strudel's clock reads it from the note itself) and ends by itself
     if (hap.value?.control === 'tempo') return; if (!recorder.may(hap, t, cps)) return; if (hap.value?.control === 'ambient') return ambientEngine.hap(hap.value, t); if (hap.value?.control === 'end') return void setTimeout(() => { if (session && !session.loop) mirror.stop(); }, Math.max(0, (t - webaudio.getAudioContext().currentTime) * 1000 + 50));
-    return output(hap, t, cps);
+    planned(hap, t, cps); return output(hap, t, cps);
   }, getTime: () => webaudio.getAudioContext().currentTime,
   drawTime: [0, 0], drawContext: null, onDraw: () => {},
-  beforeEval: async ({ code }) => { if (trial && trial.code !== code) endTrial(); if (/\bband\s*\(/.test(code)) await loadBand().catch(() => say("The band's sounds could not be loaded", true)); plan.begin(); ambientMade.begin(); beginRigs(); },
+  beforeEval: async ({ code }) => { if (trial && trial.code !== code) endTrial(); if (/\bband\s*\(/.test(code)) await loadBand().catch(() => say("The band's sounds could not be loaded", true)); plan.begin(); ambientMade.begin(); beginRigs(); charts.length = 0; },
   afterEval: () => {
-    if (trial) cm.updateMiniLocations(mirror.editor, []); /* the lights in the editor belong to its own code */ else { played = true; ran = mirror.code; main = mirror.repl.state.pattern; }
+    if (trial) cm.updateMiniLocations(mirror.editor, []); /* the lights in the editor belong to its own code */ else { played = true; ran = mirror.code; main = mirror.repl.state.pattern; heard = charts.slice(); }
     session = plan.take(); showSession(session, null); ambientEngine.use(ambientMade.take());
     setTimeout(() => { view.draw(); if (LESSON) { map.draw(shownPattern(), trial?.code ?? mirror.code); const w = !trial && silent(mirror.repl.state.pattern, mirror.code); if (w) say(w, true); } });
   },
@@ -214,9 +216,10 @@ $('share').onclick = () => navigator.clipboard.writeText(link()).then(() => say(
 // Out: { type: "ready" } { type: "state", started, error } { type: "groove" | "use", name, error, edited, found }       never the code or the notes
 function tell(m) { if (host) parent.postMessage(m, host); }
 addEventListener('message', (e) => {
-  if (e.source !== parent || parent === window || !mayFrame(e.origin, LESSON)) return;
+  if (e.source !== parent || parent === window || !mayFrame(e.origin, LESSON || SITE)) return;
   host = e.origin; const m = e.data || {};
   if (LESSON && !['code', 'play', 'stop'].includes(m.type)) return; // a lesson only sends code
+  if (toSite) toSite(m);
   if (m.type === 'groove' || m.type === 'use') {
     const name = m.type === 'use' ? m.name : m.groove?.name;
     try {
@@ -233,6 +236,27 @@ addEventListener('message', (e) => {
   else if (m.type === 'stop') stop();
 });
 
+// ---- on the music site's Strudel page (site.js)
+const toSite = SITE ? createSite({
+  tell, code: () => mirror.code, meter: () => view.state.meter, started: () => started() && !trial,
+  put: (c) => {
+    if (c.say) return say(c.say, true); const same = mirror.code === ran; mirror.editor.dispatch({ changes: { from: c.from, to: c.to, insert: c.insert } });
+    if (started() && !trial && same) update(); else say(started() ? 'The new tempo is in the code. Press Update to hear it.' : 'The new tempo is in the code.');
+  },
+  music: async (bars) => {
+    if (trial) throw new Error('An example is playing. Press Stop first, then send your own music.');
+    if (!started() && mirror.code !== ran) { await mirror.prebaked; await update(); if (mirror.repl.state.error) throw new Error('The code has a mistake: ' + (mirror.repl.state.error.message || mirror.repl.state.error)); }
+    const band = heard.filter((x) => x.of === 'band'), list = band.length ? band : heard, x = list[0]; let notes; try { notes = view.give(bars); } catch (e) { if (!x) throw e; notes = { meter: view.state.meter, bars: 0, abc: null, parts: [], says: [e.message] }; }
+    const q = globalThis.NotesAbc.meter(notes.meter).bar / 12; return { ...notes, tempo: Math.round(mirror.repl.scheduler.cps * 60 * q * 100) / 100, chart: x ? { abc: x.text, style: x.style || null, transpose: x.transpose, more: list.some((y) => y.text !== x.text) } : null };
+  },
+  sound: () => { if (recorder.busy) return say('A recording is going on.'); $('each').checked = true; sendParts.now = true; $('rec').click(); },
+}) : null;
+const sendParts = { now: false };
+if (SITE) { // kept in this browser, unless it came with a link: then your own code stays as it was
+  const linked = !!codeFromLink(); let timer = null, own = !linked; const save = () => { clearTimeout(timer); if (own) keep(mirror.code); };
+  mirror.editor.dispatch({ effects: StateEffect.appendConfig.of(EditorView.updateListener.of((u) => { if (u.docChanged) { clearTimeout(timer); timer = setTimeout(save, 300); } })) }); addEventListener('pagehide', save);
+}
+
 // ---- in a lesson: what the student writes goes to the page around the app, which keeps it (and to nobody else)
 const sendCode = { tag: null, timer: null, flush() { if (sendCode.timer == null) return; clearTimeout(sendCode.timer); sendCode.timer = null; tell({ type: 'code', tag: sendCode.tag, code: mirror.code }); } };
 const map = LESSON ? createMap({ box: $('map'), bars: () => Math.max(1, Math.min(200, Math.round(Number($('bars').value)) || 16)) }) : null;
@@ -248,12 +272,12 @@ if (LESSON) {
     if (recorder.busy) { recorder.cancelled = true; mirror.stop(); return say('The recording was stopped.'); }
     $('rec').textContent = 'Stop recording'; $('take').hidden = true; let r = null, failed = null; const each = $('each').checked;
     try { await webaudio.initAudio(); r = await record({ each, bars: Math.max(1, Math.min(200, Math.round(Number($('bars').value)) || 16)), stop, play: async () => { await play(); return !mirror.repl.state.error; }, tell: (b, n) => say(`Recording bar ${b} of ${n}`) }); } catch (e) { failed = e; console.error(e); }
-    $('rec').textContent = 'Record'; if (!r) { if (failed) say('The recording did not work: ' + failed.message, true); return; }
+    $('rec').textContent = 'Record'; const go = sendParts.now; sendParts.now = false; if (!r) { if (failed) say('The recording did not work: ' + failed.message, true); return; }
     urls.forEach((u) => URL.revokeObjectURL(u)); urls = []; $('take-play').src = $('take-save').href = urlOf(r.blob); const box = $('take-parts'), file = (p, i) => `${String(i + 1).padStart(2, '0')} ${p.name}.wav`; box.replaceChildren();
     if (each && r.parts.length) {
       const beats = globalThis.NotesAbc.meter(view.state.meter).beats, tempo = Math.round(r.cps * 60 * (globalThis.NotesAbc.meter(view.state.meter).bar / 12) * 100) / 100;
       box.append('Each part: ', save('all in one .zip', zip(await Promise.all(r.parts.map(async (p, i) => ({ name: file(p, i), bytes: new Uint8Array(await p.blob.arrayBuffer()) })))), 'my-parts.zip'), ...r.parts.flatMap((p, i) => [' · ', save(p.name, p.blob, file(p, i))]), ` (tempo ${tempo})`);
-      if (LESSON && host) { const b = document.createElement('button'); b.textContent = 'Send the parts to the DAW'; b.onclick = () => { tell({ type: 'parts', tempo, meter: view.state.meter, beats, rate: r.rate, parts: r.parts.map((p) => ({ name: p.name, data: p.left.map((x, i) => (x + p.right[i]) / 2) })) }); say('The parts are on their way to the DAW.'); }; box.append(' ', b); }
+      if ((LESSON || SITE) && host) { const b = document.createElement('button'); b.textContent = 'Send the parts to the DAW'; b.onclick = () => { tell({ type: 'parts', tempo, meter: view.state.meter, beats, rate: r.rate, parts: r.parts.map((p) => ({ name: p.name, data: p.left.map((x, i) => (x + p.right[i]) / 2) })) }); say('The parts are on their way to the DAW.'); }; box.append(' ', b); if (go) setTimeout(() => b.click()); }
     }
     $('take').hidden = false; window.lastTake = { seconds: r.seconds, peak: r.peak, parts: r.parts }; say(`Recorded. Listen to it, then save it.${/\bambient\s*\(/.test(mirror.code) ? ' The Ambient Generator is not in it: it has a recorder of its own.' : ''}`);
   };

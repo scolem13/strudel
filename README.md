@@ -108,6 +108,8 @@ groove("demo-b", "bass")                                      // mix parts from 
 In: `groove`, `use` (one groove in the place of others, in the code), `code`, `play`, `stop`. Out: `ready`, `state`, and an answer to each `groove` and `use`. Only the addresses in
 `strudel-app/src/config.js` are listened to. Grooves stay in memory: never in the link, the storage or a file, unless an open one is unpacked. This is not copy protection.
 
+**On the music site's Strudel page** (`/?site=1`, `strudel-app/src/site.js`, which lists the messages): the whole app in a frame, telling the page its beat, tempo, key and sound, and giving it the notes as ABC or as events, the chords, or recordings of the parts. The title and the text of an `abc` tune or of a band's chords are sent when a button there asks for them; the rest of the code is not. The code is kept in the browser. Test: `node tests/tools/strudel-page.cdp.js` in the site's folder.
+
 ## Keep in mind
 - The app runs whatever code is in its editor, so it has an address of its own, never that of a site people log in to.
 - No private material here, in the examples, the tests or the git history.

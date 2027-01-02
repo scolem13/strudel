@@ -16,7 +16,7 @@ const count = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
 function read(pattern, from, to) {
   return pattern.queryArc(from, to).filter((h) => h.hasOnset() && h.value && typeof h.value === 'object' && !h.value.press && !h.value.control).map((h) => {
     const v = h.value, pitched = v.note != null || v.freq != null;
-    return { start: h.whole.begin.valueOf(), len: h.duration.valueOf(), s: v.s ?? 'triangle', midi: pitched ? Math.round(valueToMidi(v, 60)) : null, groove: v.groove, part: v.part, swung: !!v.feel && !v.feel.even && !v.feel.compound && globalThis.BandPlayer.swingAt(v.feel.sw, 120).s > .51 };
+    return { start: h.whole.begin.valueOf(), len: h.duration.valueOf(), s: v.s ?? 'triangle', midi: pitched ? Math.round(valueToMidi(v, 60)) : null, groove: v.groove, part: v.part, layer: v.layer, v: Math.max(.05, Math.min(1, (v.velocity ?? 1) * Math.min(1.2, v.gain ?? .8) * (v.postgain ?? 1))), swung: !!v.feel && !v.feel.even && !v.feel.compound && globalThis.BandPlayer.swingAt(v.feel.sw, 120).s > .51 };
   }).filter((e) => !['-', '~', '_'].includes(e.s) && e.start >= from - 1e-9 && e.start < to - 1e-9);
 }
 
@@ -87,15 +87,20 @@ export function createView({ box, getPattern, now, onUnpack, onRepack, copyOf, i
     }
   }
 
-  function drawScore(rows) {
+  function stavesOf(rows, first) {
     const staves = [], drums = [], left = [];
     for (const r of rows) {
-      const events = r.events.map((e) => ({ start: e.start - state.from, len: e.len, midi: e.midi }));
+      const events = r.events.map((e) => ({ start: e.start - first, len: e.len, midi: e.midi }));
       if (r.pitched) { const mid = events.reduce((a, e) => a + e.midi, 0) / events.length, bass = mid < 45, octave = bass || r.s === 'crunch' || /guitar$/.test(r.s) ? 1 : 0; staves.push({ name: r.name, bass: bass || (!octave && mid < 55), octave, events }); }
       else if (piece(r.s)) drums.push(...events.map((e) => ({ ...e, piece: piece(r.s) })));
       else left.push(plain(r.s));
     }
     if (drums.length) staves.push({ name: 'Drums', drums: true, events: drums });
+    return { staves, left };
+  }
+
+  function drawScore(rows) {
+    const { staves, left } = stavesOf(rows, state.from);
     state.map = []; state.rects = []; state.abc = '';
     if (!staves.length) { score.replaceChildren(); return left; }
     const wide = score.clientWidth || 800, busy = Math.max(...staves.map((s) => s.events.length)) / state.bars > 8, perLine = Math.max(1, Math.min(4, Math.floor(wide / (busy ? 330 : 220))));
@@ -117,6 +122,20 @@ export function createView({ box, getPattern, now, onUnpack, onRepack, copyOf, i
     if (left.length) says.push('Not written: ' + left.join(', ') + '.');
     if (says.length) score.append(el('p', 'v-small', says.join(' ')));
     return left;
+  }
+
+  // the notes from bar 1 for another tool: as many bars as it takes to come round, or so many bars (site.js)
+  function give(bars) {
+    const pattern = getPattern(); if (!pattern) throw new Error('There is no music yet. Press Play first.');
+    const n = bars || period(read(pattern, 0, LOOK)) || 16, all = read(pattern, 0, n), shown = all.filter((e) => !(e.groove && grooveInfo(e.groove)?.show === false)), q = globalThis.NotesAbc.meter(state.meter).bar / 12;
+    if (!shown.length) throw new Error(all.length ? 'The notes of this groove stay on the page they came from.' : 'There are no notes to send.'); if (shown.length > 6000) throw new Error('There are too many notes to send. Choose fewer bars.');
+    const { staves, left } = stavesOf(rowsOf(shown), 0), abc = staves.length ? globalThis.NotesAbc.write({ meter: state.meter, bars: n, perLine: 4, staves }) : null, parts = new Map(), says = [];
+    for (const e of shown) {
+      const p = e.midi == null ? piece(e.s) : null, drums = e.midi == null; if (drums && !p) continue; const own = drums ? 'Drums' : e.layer && e.part && e.layer !== e.part ? `${e.layer} ${e.part}` : e.part || e.layer || plain(e.s), key = [own, drums || e.s].join('|');
+      if (!parts.has(key)) parts.set(key, { name: own, sound: e.s, drums, events: [] }); parts.get(key).events.push({ t: e.start * q, d: Math.min(e.len, n - e.start) * q, v: e.v, ...(drums ? { piece: p } : { midi: e.midi }) });
+    }
+    if (left.length) says.push('Left out, because they are not notes or drums: ' + left.join(', ') + '.'); if (abc?.moved) says.push('Uneven timing is written to the nearest sixteenth or triplet.'); if (shown.some((e) => e.swung)) says.push('The swing is not in the notes.');
+    return { meter: state.meter, bars: n, abc: abc?.abc ?? null, says, parts: [...parts.values()] };
   }
 
   function draw() {
@@ -159,5 +178,5 @@ export function createView({ box, getPattern, now, onUnpack, onRepack, copyOf, i
   }
   let wide = 0; new ResizeObserver(() => { if (Math.abs(box.clientWidth - wide) > 40) { wide = box.clientWidth; draw(); } }).observe(box);
   const setMeter = (m) => { if (m === state.meter) return; if (![...pick.options].some((o) => o.value === m)) pick.append(new Option(m)); pick.value = state.meter = m; };
-  return { draw, drawChips, tick, state, setMeter };
+  return { give, draw, drawChips, tick, state, setMeter };
 }
