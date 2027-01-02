@@ -91,6 +91,14 @@ export function whereIn(p, now) {
   const n = p.loop ? now % p.total : now; if (n >= p.total) return null; const index = p.steps.findLastIndex((s) => s.start <= n), step = p.steps[index], bar = Math.floor(n - step.start);
   return { step, index, bar, time: step.kind === 'play' ? Math.min(step.times, Math.floor(bar / step.len) + 1) : 1, inStep: step.seconds * (n - step.start) / step.bars, left: p.seconds - step.from - step.seconds * (n - step.start) / step.bars, next: p.steps[index + 1] };
 }
+// what the grid and the notation show at cycle `now`: the music being practiced, counted from its own first bar. In a count-in it is the music that
+// comes next, in a rest or a break the music before it. -> { base: the cycle of its first bar, len (bars), times, all: bars until the step ends, bar: the one that sounds, or -1 } or null
+export function shownIn(p, now) {
+  const n = p.loop ? now % p.total : Math.min(now, p.total - 1e-6), round = Math.floor(now / p.total) * (p.loop ? p.total : 0), i = p.steps.findLastIndex((s) => s.start <= n), here = p.steps[i], play = (s) => s?.kind === 'play';
+  const s = play(here) ? here : here.kind === 'count' ? p.steps.slice(i).find(play) || p.steps.findLast(play) : p.steps.slice(0, i).findLast(play) || p.steps.find(play); if (!s) return null;
+  const on = s === here && now - round < p.total, bar = on ? Math.floor(n - s.start) : 0, time = Math.min(s.times - 1, Math.floor(bar / s.len)), base = time * s.len; // the bar after the last time holds the end of a tune with a pickup
+  return { base: round + s.start + base, len: s.len + (s.over && time === s.times - 1 ? 1 : 0), times: s.times, all: s.bars - base, bar: on ? bar - base : -1 };
+}
 export function createPracticeBar(box) {
   const now = document.createElement('strong'), more = document.createElement('span'), bar = document.createElement('progress'); box.append(now, ' ', more, bar); box.hidden = true; bar.setAttribute('aria-label', 'How much of the session is done'); let was = '';
   const title = (s) => (s.name || 'Play') + (s.kind === 'break' ? ` ${clock(s.seconds)}` : ` at ${Math.round(s.bpm[0])}${s.bpm[0] !== s.bpm[1] ? ` to ${Math.round(s.bpm[1])}` : ''} bpm`);

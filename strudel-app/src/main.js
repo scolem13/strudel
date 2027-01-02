@@ -129,7 +129,7 @@ if (!LESSON) { help = createHelp({ box: $('help'), view: mirror.editor, toggle: 
 
 const view = createView({
   box: $('view'), getPattern: shownPattern, now: () => mirror.repl.scheduler.now(),
-  inSession: () => !!session,
+  session: () => session,
   isUsed: (name) => usesOf(mirror.code, name).length > 0,
   onUnpack: (name) => {
     const g = grooveInfo(name);

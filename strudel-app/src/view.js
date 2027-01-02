@@ -4,6 +4,7 @@
 import { valueToMidi } from '@strudel/core';
 import { LESSON } from './lesson.js';
 import { grooveInfo, grooveNames } from './grooves.js';
+import { shownIn } from './practice.js';
 
 const PIECES = { kick: 'kick', bd: 'kick', snare: 'snare', sd: 'snare', hat: 'hatClosed', hh: 'hatClosed', oh: 'hatOpen', rim: 'rim', cp: 'clap', clap: 'clap', rd: 'ride', cr: 'crash', ht: 'tomHi', mt: 'tomMid', lt: 'tomLo', cb: 'cowbell', tb: 'tamb' };
 const piece = (s) => PIECES[s] ?? (s.startsWith('band_') && globalThis.BandNotation.drumWritten(s.slice(5)) ? s.slice(5) : null), plain = (s) => s.replace(/^band_/, '');
@@ -14,7 +15,7 @@ const count = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
 
 // the notes that start in bars from..to: { start, len (bars), s, midi, groove, part }
 function read(pattern, from, to) {
-  return pattern.queryArc(from, to).filter((h) => h.hasOnset() && h.value && typeof h.value === 'object' && !h.value.press && !h.value.control).map((h) => {
+  return pattern.queryArc(from, to).filter((h) => h.hasOnset() && h.value && typeof h.value === 'object' && !h.value.click && !h.value.press && !h.value.control).map((h) => {
     const v = h.value, pitched = v.note != null || v.freq != null;
     return { start: h.whole.begin.valueOf(), len: h.duration.valueOf(), s: v.s ?? 'triangle', midi: pitched ? Math.round(valueToMidi(v, 60)) : null, groove: v.groove, part: v.part, layer: v.layer, v: Math.max(.05, Math.min(1, (v.velocity ?? 1) * Math.min(1.2, v.gain ?? .8) * (v.postgain ?? 1))), swung: !!v.feel && !v.feel.even && !v.feel.compound && globalThis.BandPlayer.swingAt(v.feel.sw, 120).s > .51 };
   }).filter((e) => !['-', '~', '_'].includes(e.s) && e.start >= from - 1e-9 && e.start < to - 1e-9);
@@ -27,7 +28,7 @@ function period(events) {
   return [1, 2, 3, 4, 6, 8].find((p) => s.every((x, i) => i + p >= LOOK || x === s[i + p])) ?? null;
 }
 
-export function createView({ box, getPattern, now, onUnpack, onRepack, copyOf, isUsed, inSession = () => false }) {
+export function createView({ box, getPattern, now, onUnpack, onRepack, copyOf, isUsed, session = () => null }) {
   const bar = el('div', 'v-bar'), chips = el('div', 'v-chips'), note = el('p', 'v-note'), grid = el('div', 'v-grid'), score = el('div', 'v-score');
   const on = { grid: true, score: true }, state = { meter: '4/4', lights: [], per: 1, from: 0, bars: 0, repeats: false, lit: -1, map: [], rects: [] };
   const toggle = (key, text, target) => { const l = el('label'), i = el('input'); i.type = 'checkbox'; i.checked = true; i.onchange = () => { on[key] = i.checked; target.hidden = !i.checked; draw(); }; l.append(i, ' ' + text); return l; };
@@ -127,7 +128,7 @@ export function createView({ box, getPattern, now, onUnpack, onRepack, copyOf, i
   // the notes from bar 1 for another tool: as many bars as it takes to come round, or so many bars (site.js)
   function give(bars) {
     const pattern = getPattern(); if (!pattern) throw new Error('There is no music yet. Press Play first.');
-    const n = bars || period(read(pattern, 0, LOOK)) || 16, all = read(pattern, 0, n), shown = all.filter((e) => !(e.groove && grooveInfo(e.groove)?.show === false)), q = globalThis.NotesAbc.meter(state.meter).bar / 12;
+    const w = session() && shownIn(session(), Math.max(0, now())), n = w ? Math.min(bars || w.len, w.all) : bars || period(read(pattern, 0, LOOK)) || 16, all = w ? practiced(pattern, w, 0, n) : read(pattern, 0, n), shown = all.filter((e) => !(e.groove && grooveInfo(e.groove)?.show === false)), q = globalThis.NotesAbc.meter(state.meter).bar / 12;
     if (!shown.length) throw new Error(all.length ? 'The notes of this groove stay on the page they came from.' : 'There are no notes to send.'); if (shown.length > 6000) throw new Error('There are too many notes to send. Choose fewer bars.');
     const { staves, left } = stavesOf(rowsOf(shown), 0), abc = staves.length ? globalThis.NotesAbc.write({ meter: state.meter, bars: n, perLine: 4, staves }) : null, parts = new Map(), says = [];
     for (const e of shown) {
@@ -138,17 +139,23 @@ export function createView({ box, getPattern, now, onUnpack, onRepack, copyOf, i
     return { meter: state.meter, bars: n, abc: abc?.abc ?? null, says, parts: [...parts.values()] };
   }
 
+  // a practice session: the bars of the music being practiced, from..to of its own. All of it up to 8 bars, else a page at a time
+  const practiced = (pattern, w, from, to) => read(pattern, w.base + from, w.base + to).map((e) => ({ ...e, start: e.start - w.base }));
+  const pageOf = (w) => { const from = w.len <= 8 ? 0 : Math.floor(Math.max(0, w.bar) / PAGE) * PAGE; return { from, bars: w.len <= 8 ? w.len : Math.min(PAGE, w.len - from) }; };
+  const sign = (events) => JSON.stringify(events.map((e) => [e.start.toFixed(4), e.len.toFixed(4), e.s, e.midi, e.groove, e.part]));
+
   function draw() {
     drawChips(); state.lit = -1;
     const pattern = getPattern(); let events;
     if (!pattern) { note.textContent = 'Press Play to see the notes.'; grid.replaceChildren(); score.replaceChildren(); state.bars = 0; return; }
-    try { events = read(pattern, 0, LOOK); } catch (e) { note.textContent = 'The notes cannot be shown: ' + e.message; return; }
-    const p = inSession() ? null : period(events); state.repeats = p != null; state.bars = p ?? PAGE; state.from = p != null ? 0 : Math.max(0, Math.floor(now() / PAGE) * PAGE);
-    if (p == null) events = read(pattern, state.from, state.from + PAGE);
+    const w = session() && shownIn(session(), Math.max(0, now())); state.shown = null;
+    try { events = w ? practiced(pattern, w, pageOf(w).from, pageOf(w).from + pageOf(w).bars) : read(pattern, 0, LOOK); } catch (e) { note.textContent = 'The notes cannot be shown: ' + e.message; return; }
+    const p = session() ? null : period(events); if (w) { state.shown = { base: w.base, notes: sign(events), len: w.len }; } state.repeats = p != null; state.bars = p ?? PAGE; state.from = p != null ? 0 : Math.max(0, Math.floor(now() / PAGE) * PAGE);
+    if (w) Object.assign(state, pageOf(w)); else if (p == null) events = read(pattern, state.from, state.from + PAGE);
     events = events.filter((e) => e.start < state.from + state.bars - 1e-9);
     const hidden = [...new Set(events.filter((e) => e.groove && grooveInfo(e.groove)?.show === false).map((e) => e.groove))];
     events = events.filter((e) => !hidden.includes(e.groove));
-    const says = [state.repeats ? `Repeats every ${state.bars === 1 ? 'bar' : state.bars + ' bars'}.` : `Bars ${state.from + 1} to ${state.from + PAGE}${inSession() ? '' : '; no repeat found within 8 bars'}.`];
+    const says = [w ? (w.len > state.bars ? `Bars ${state.from + 1} to ${state.from + state.bars} of ${w.len}` : count(w.len, 'bar')) + `, played ${w.times === 1 ? 'once' : w.times + ' times'}.` : state.repeats ? `Repeats every ${state.bars === 1 ? 'bar' : state.bars + ' bars'}.` : `Bars ${state.from + 1} to ${state.from + PAGE}${session() ? '' : '; no repeat found within 8 bars'}.`];
     if (hidden.length) says.push(`The page this app is shown in keeps the notes of ${hidden.join(', ')} hidden.`);
     if (events.length > 1500) { note.textContent = 'There are too many notes to show.'; grid.replaceChildren(); score.replaceChildren(); return; }
     note.textContent = says.join(' ');
@@ -172,7 +179,11 @@ export function createView({ box, getPattern, now, onUnpack, onRepack, copyOf, i
   }
   function tick(started) {
     if (!started || !state.bars) return light(-1);
-    const t = Math.max(0, now());
+    const t = Math.max(0, now()), w = state.shown && session() && shownIn(session(), t);
+    if (w) { // another time through, another step, another page: drawn again only when its notes differ
+      const page = pageOf(w); if (w.base !== state.shown.base || page.from !== state.from) { let same = false; if (page.from === state.from && w.len === state.shown.len) try { same = sign(practiced(getPattern(), w, page.from, page.from + page.bars)) === state.shown.notes; } catch { /* draw says it */ } if (same) state.shown.base = w.base; else draw(); }
+      return light(w.bar < 0 ? -1 : w.bar - state.from);
+    }
     if (!state.repeats && Math.floor(t / PAGE) * PAGE !== state.from) draw();
     light(state.repeats ? Math.floor(t) % state.bars : Math.floor(t) - state.from);
   }
